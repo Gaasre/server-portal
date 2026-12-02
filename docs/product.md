@@ -82,7 +82,7 @@ Server Portal ships as one Docker image that runs one process with one data fold
 | Docker image size                    | Under 150 MB                                                                                                 |
 | Memory at idle                       | Under 80 MB                                                                                                  |
 | Board load time on the home network  | Under 1 second                                                                                               |
-| Outside calls                        | Only status checks on internet links and downloading a picked icon. Fonts and assets are served from the image. |
+| Outside calls                        | Only status checks on internet links and the icon catalog while the admin picks an icon. Fonts and assets are served from the image. |
 
 ## Out of scope for v1
 

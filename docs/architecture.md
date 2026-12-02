@@ -15,7 +15,7 @@ Browser at home ───────────── plain HTTP, local addres
              portal.db, icons/      (status checks)       (icon catalog)
 ```
 
-Browsers reach the same server at home over the local address and from outside through Cloudflare Tunnel. The server reaches out only to check your apps, and to the icon catalog when an icon is picked.
+Browsers reach the same server at home over the local address and from outside through Cloudflare Tunnel. The server reaches out only to check your apps, and to the icon catalog while the admin picks an icon.
 
 ## Stack
 
@@ -51,6 +51,7 @@ apps/
   web/         Solid 2 single-page app, built by Vite
     src/features/<feature>/  setup, sign-in, board, account
     src/widgets/<kind>/      the tile and settings form of each widget kind
+    src/icons/               the icon plate, the icon field with its picker, and the tint
 packages/
   contract/    oRPC contract and Zod schemas, widget config schemas included
   ui/          our component library on ui-sdk, tokens, the sortable grid
@@ -84,7 +85,8 @@ Bytes stay off oRPC, because `<img>` tags and caching need plain HTTP:
 | Route                                                     | Does                                                                                                                                          |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PUT /api/icons`                                          | _Admin_: uploads your own icon. PNG, JPEG, WebP or SVG, up to 1 MB. Answers with its id.                                                      |
-| `GET /api/icons/:id`                                      | Serves an icon, `?theme=dark` for its dark variant when it has one. Cached as immutable, since an icon never changes under its id.           |
+| `GET /api/icons/:id`                                      | Serves a stored icon. Cached as immutable, since an icon never changes under its id.                                                          |
+| `GET /api/icons/catalog/:name`                            | _Admin_: shows a catalog icon in the picker before it is picked. The server fetches it, so the browser only ever talks to the portal.         |
 | `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out` | Better Auth's sign-in and sign-out. Every other Better Auth route stays closed.                                                               |
 | `/rpc/*`                                                  | The oRPC handler                                                                                                                              |
 | `GET /healthz`                                            | Health check for Docker                                                                                                                       |
@@ -103,7 +105,7 @@ A widget kind is three small parts, one per layer, joined by a typed registry. A
 
 The registries are typed against the contract's list of kinds, so a kind missing from either one fails the type check.
 
-**v1 has one kind, `app`.** Its settings are name, home link, internet link, description, icon id and whether the status check is on. The schema needs at least one link and accepts only `http:` and `https:` addresses, so a `javascript:` link can never reach a tile.
+**v1 has one kind, `app`.** Its settings are name, home link, internet link, description, icon id, the tint read from the icon and whether the status check is on. The schema needs at least one link and accepts only `http:` and `https:` addresses, so a `javascript:` link can never reach a tile.
 
 **What later widgets add.** The first app-specific widget brings two things that v1 does not build, because nothing in v1 would use them:
 
@@ -144,10 +146,13 @@ The status module checks every app tile once a minute and keeps only the latest 
 
 Icons come from the [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) catalog and are copied into the data folder the moment they are picked, so a board never loads an icon from the internet.
 
-- **Catalog index.** The `IconCatalog` adapter fetches the catalog's `metadata.json` from jsDelivr (1.3 MB, about 3,500 icons) the first time the admin searches. It keeps only each icon's name, aliases, format and dark variant, about 100 KB, in `/data/icons/catalog.json`, and fetches it again when it is older than 7 days. When the CDN cannot be reached, search says so and the form offers an upload or the first letter.
-- **Search.** `icons.search` matches names and aliases in memory, exact matches first, then prefixes, then the rest, and returns up to 24. The add form calls it as the name is typed and preselects the first match.
-- **Pick.** `icons.pick` downloads the SVG, or the PNG for the roughly 800 icons without one, plus the dark variant when the catalog has one (about 700 do). It stores them as `/data/icons/<id>.<ext>` with an `icon` row. Picking an icon already stored reuses it.
+- **Catalog index.** The `IconCatalog` adapter fetches the catalog's `metadata.json` from jsDelivr (1.3 MB, about 3,500 icons) the first time the admin searches. It keeps only each icon's name, aliases, format and the file to use, about 200 KB, in `/data/icons/catalog.json`, and fetches it again in the background when it is older than 7 days. When the CDN cannot be reached, search says so, tries again a minute later at the soonest, and the form offers an upload or the first letter.
+- **One file per icon.** The icon plate is light in both themes, so the portal stores only the drawing made for a light background: the catalog's dark variant when it has one (about 650 do), otherwise the icon itself.
+- **Search.** `icons.search` matches names and aliases in memory, exact matches first, then prefixes, then the rest, names before aliases at each step, and returns up to 24. The add form calls it as the name is typed and preselects its suggestion: the icon whose name is the app's name, or starts with its words, like `home-assistant-alt` for Home Assistant.
+- **Pick.** `icons.pick` downloads the SVG, or the PNG for the roughly 800 icons without one, and stores it as `/data/icons/<id>.<ext>` with an `icon` row. Picking an icon already stored reuses it.
 - **Upload.** `PUT /api/icons` checks the type from the file's first bytes, not its name.
+- **Tint.** When an icon is chosen, the browser reads its dominant colour once and stores it with the tile, as [design.md](design.md) describes. The contract accepts only that exact `oklch()` shape.
+- **Sweep.** The hourly sweep deletes icons no widget uses, except those picked or uploaded in the last hour, so an icon chosen in a form that is still open survives.
 - **Safe serving.** An SVG can carry scripts. Tiles show icons through `<img>`, where scripts never run, and every icon response also carries `Content-Security-Policy: sandbox` and `nosniff`, so opening one directly runs nothing either.
 
 ## Data and storage
@@ -157,7 +162,7 @@ Two tables of our own beside Better Auth's four (`user`, `session`, `account`, `
 | Table    | Holds                                                                                                                  |
 | -------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `widget` | Kind, size, position, settings as JSON checked by the kind's schema on every write, created, updated and removed times |
-| `icon`   | Where it came from (catalog or upload), its catalog name, its format and whether it has a dark variant                 |
+| `icon`   | Where it came from (catalog or upload), its catalog name, its format and when it was last picked                       |
 
 Everything lives in one mounted folder:
 
@@ -168,7 +173,7 @@ Everything lives in one mounted folder:
 ├─ secret.key             auth secret, generated on first start
 └─ icons/
    ├─ catalog.json        cached catalog index (rebuildable)
-   └─ <id>.svg, <id>-dark.svg, <id>.png   stored icons
+   └─ <id>.svg, <id>.png, …   stored icons
 ```
 
 The database and `icons/` are all that cannot be rebuilt, so a backup is a copy of the folder.
