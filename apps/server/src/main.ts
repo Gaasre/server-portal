@@ -1,22 +1,31 @@
 import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pkg from '../package.json' with { type: 'json' };
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
+import { openDb } from './platform/db.ts';
 import { createLogger } from './platform/logger.ts';
+import { runMigrations } from './platform/migrate.ts';
+import { readOrCreateSecret } from './platform/secret.ts';
 
 const config = readConfig();
 const log = createLogger(config.logLevel);
-// In the image the bundle sits in /app/dist, beside /app/public; from source this is apps/server.
+// In the image the bundle sits in /app/dist, beside /app/drizzle and /app/public; from source this is apps/server.
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 mkdirSync(config.dataDir, { recursive: true });
+const dbPath = join(config.dataDir, 'portal.db');
+const db = openDb(dbPath);
+runMigrations(db, { dir: join(root, 'drizzle'), backupPath: `${dbPath}.bak-${pkg.version}`, log });
 
 const { app } = createApp({
   config,
   log,
   version: pkg.version,
-  webDir: process.env.WEB_DIR ?? `${root}public`,
+  db,
+  secret: readOrCreateSecret(config.dataDir),
+  webDir: process.env.WEB_DIR ?? join(root, 'public'),
 });
 
 const server = Bun.serve({ port: config.port, fetch: app.fetch });
@@ -25,6 +34,7 @@ log.info('Server Portal is running', { port: server.port, version: pkg.version }
 const stop = () => {
   log.info('Stopping');
   server.stop();
+  db.$client.close();
   process.exit(0);
 };
 process.on('SIGTERM', stop);

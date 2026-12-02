@@ -25,7 +25,7 @@ Browsers reach the same server at home over the local address and from outside t
 | Runtime            | Bun 1.4                                                                     | Runs TypeScript directly, has SQLite built in, and is one tool for installs, workspaces, scripts and bundling |
 | HTTP server        | Hono 4                                                                      | Small, web-standard Request and Response, and in-process tests through `app.request()`                |
 | API contract       | oRPC 1.x with Zod 4                                                         | Contract first and typed end to end, so a renamed field breaks the build, not production              |
-| Web framework      | Solid 2 with `@solidjs/router` 2, built by Vite 8                           | Fine-grained reactivity and a small bundle, with async data, actions and optimistic updates built in |
+| Web framework      | Solid 2, built by Vite 8, with no router                                    | Fine-grained reactivity and a small bundle, with async data, actions and optimistic updates built in |
 | Headless UI        | `@ui-sdk/solid` and `@ui-sdk/core`, pinned beta, only inside `packages/ui`  | Accessible keyboard, focus and popup behavior with no styles of its own                               |
 | Styling            | Plain CSS: tokens, CSS Modules, cascade layers. No Tailwind.                | No runtime cost and nothing that looks stock                                                          |
 | Database           | SQLite through `bun:sqlite`, Drizzle ORM, drizzle-kit migrations            | One file, tiny memory use, no second container                                                        |
@@ -49,7 +49,7 @@ apps/
     src/widgets/<kind>/      the server half of each widget kind
     src/platform/            database, files, HTTP probe, icon catalog, logger
   web/         Solid 2 single-page app, built by Vite
-    src/features/<feature>/  setup, sign-in, board, settings
+    src/features/<feature>/  setup, sign-in, board, account
     src/widgets/<kind>/      the tile and settings form of each widget kind
 packages/
   contract/    oRPC contract and Zod schemas, widget config schemas included

@@ -1,0 +1,160 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: min(calc(100dvh - 32px), var(--available-height, 100dvh));
+  overflow: auto;
+  margin: auto;
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  color: var(--text);
+  border: 0;
+  border-radius: var(--radius-sheet);
+  background: color-mix(in srgb, var(--raised-solid) 80%, transparent);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--edge), var(--shadow-lift);
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease);
+}
+
+.sheet::backdrop {
+  background: transparent;
+}
+
+.sheet:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(14px) scale(0.965);
+}
+
+.sheet[data-presentation="sheet"] {
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.sheet[data-presentation="sheet"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(24px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: var(--weight-name);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--text-muted);
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.close svg {
+  width: 15px;
+  height: 15px;
+  transition: transform var(--dur-glide) var(--ease-lift);
+}
+
+.close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.close:hover svg {
+  transform: rotate(90deg);
+}
+
+.close:active {
+  transform: scale(0.92);
+}
+
+.description {
+  margin: -6px 0 0;
+  font-size: var(--text-small);
+  color: var(--text-muted);
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The fields follow the sheet in, one by one. */
+.sheet[data-open] .body > * {
+  animation: follow var(--dur-glide) var(--ease) backwards;
+}
+
+.sheet[data-open] .body > :nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.sheet[data-open] .body > :nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.sheet[data-open] .body > :nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.sheet[data-open] .body > :nth-child(5) {
+  animation-delay: 120ms;
+}
+
+.sheet[data-open] .body > :nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}

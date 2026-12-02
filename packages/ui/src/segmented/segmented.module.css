@@ -1,0 +1,55 @@
+.track {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-control);
+  background: var(--sunken);
+}
+
+.thumb {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  border-radius: 9px;
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
+  transition:
+    left var(--dur-base) var(--ease),
+    top var(--dur-base) var(--ease),
+    width var(--dur-base) var(--ease),
+    height var(--dur-base) var(--ease);
+}
+
+.thumb:not([data-visible]) {
+  visibility: hidden;
+}
+
+.thumb[data-activation-direction="none"] {
+  transition: none;
+}
+
+.item {
+  min-width: 42px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  color: var(--text-faint);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.icons .item {
+  padding: 0;
+}
+
+.item[data-checked] {
+  color: var(--accent);
+}
