@@ -5,6 +5,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { openDb } from './platform/db.ts';
+import { dashboardIcons } from './platform/icon-catalog.ts';
 import { createLogger } from './platform/logger.ts';
 import { runMigrations } from './platform/migrate.ts';
 import { readOrCreateSecret } from './platform/secret.ts';
@@ -25,6 +26,7 @@ const { app, background } = createApp({
   version: pkg.version,
   db,
   secret: readOrCreateSecret(config.dataDir),
+  iconCatalog: dashboardIcons(),
   webDir: process.env.WEB_DIR ?? join(root, 'public'),
 });
 

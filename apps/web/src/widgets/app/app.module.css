@@ -16,20 +16,29 @@
 }
 
 .icon {
+  --ico: var(--icon);
+  --ico-r: var(--icon-radius);
   grid-area: icon;
-  width: var(--icon);
-  height: var(--icon);
-  display: grid;
-  place-items: center;
   justify-self: start;
-  border-radius: var(--icon-radius);
-  background: var(--icon-plate);
-  box-shadow: var(--shadow-plate);
-  color: var(--on-plate);
-  font-size: calc(var(--icon) * 0.44);
-  font-weight: var(--weight-name);
-  line-height: 1;
   transition: transform var(--dur-base) var(--ease-lift);
+}
+
+/* The tile's one colour, read from its icon: strongest by the icon and gone by the far corner. */
+.aura {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-tile);
+  opacity: var(--aura);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 104% 112% at 2% 0%,
+    var(--tint) 0%,
+    color-mix(in oklab, var(--tint) 62%, transparent) 24%,
+    color-mix(in oklab, var(--tint) 30%, transparent) 48%,
+    color-mix(in oklab, var(--tint) 9%, transparent) 74%,
+    transparent 100%
+  );
 }
 
 .status {

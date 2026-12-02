@@ -130,6 +130,18 @@ export function createBoard(db: Db, hooks: { onSaved?: (widget: Widget) => void 
     },
 
     /** Deletes widgets removed longer ago than they can be restored. */
+    /** The icon of every widget, removed ones included, so an icon stays while Undo can bring its tile back. */
+    iconIds(): string[] {
+      return db
+        .select({ settings: widget.settings })
+        .from(widget)
+        .all()
+        .flatMap(({ settings }) => {
+          const id = (settings as { iconId?: unknown }).iconId;
+          return typeof id === 'string' ? [id] : [];
+        });
+    },
+
     sweep(now = Date.now()) {
       db.delete(widget)
         .where(lt(widget.removedAt, new Date(now - KEEP_REMOVED_MS)))
