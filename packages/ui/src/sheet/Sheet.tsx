@@ -7,9 +7,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { createEffect, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import { CloseGlyph } from '../glyphs/glyphs.tsx';
-import { followKeyboard } from './keyboard.ts';
 import styles from './sheet.module.css';
 
 export type SheetProps = {
@@ -23,17 +22,12 @@ export type SheetProps = {
 };
 
 /**
- * A dialog of glass that rises over the board, and slides up from the bottom on a phone.
- * Its fields follow it in one by one.
+ * A dialog of glass that rises over the board, and sits on the bottom edge on a phone.
+ * Its fields follow it in one by one. Placing it is left to CSS, and the keyboard to the browser.
  */
 export function Sheet(props: SheetProps) {
-  createEffect(
-    () => props.open,
-    (open) => (open ? followKeyboard() : undefined),
-  );
-
   return (
-    <Dialog open={props.open} onOpenChange={(open) => props.onOpenChange(open)} presentation="auto">
+    <Dialog open={props.open} onOpenChange={(open) => props.onOpenChange(open)}>
       <DialogBackdrop class={styles.backdrop} />
       <DialogContent class={styles.sheet}>
         <header class={styles.head}>

@@ -73,7 +73,7 @@ What moves:
 - **The page arrives.** The header drops in, tiles rise one after another, then the status dots come on in a row.
 - **A tile.** Under the pointer it brightens and its icon lifts a little. In its pill, a thumb grows toward the half you point at and slides when you cross over; the door of the house redraws and the globe turns once.
 - **Edit mode.** Edit turns into Done with a tick that draws itself, the search fades into a hint, and the minus badges pop in one after another.
-- **Dialogs and messages.** A dialog rises and its fields follow one by one. On a phone it is a sheet on the bottom edge that stays above the keyboard and scrolls inside when its fields need more room. A message that changes fades to the new one.
+- **Dialogs and messages.** A dialog rises and its fields follow one by one. On a phone it is a sheet on the bottom edge that scrolls inside when its fields need more room. A message that changes fades to the new one.
 - **Status.** When an app changes state, a ring spreads once from its dot. A dot that is down repeats it slowly.
 - **Theme.** Light and dark cross-fade.
 

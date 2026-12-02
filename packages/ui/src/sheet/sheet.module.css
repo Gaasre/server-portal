@@ -1,10 +1,3 @@
-/* The keyboard as keyboard.ts measures it, in place of ui-sdk's own reading, which some iOS browsers
-   throw off. It moves the phone sheet's host and the centred dialog alike. */
-[data-slot="dialog-viewport"]:has(> .sheet),
-.sheet {
-  --keyboard-inset: var(--keyboard-overlap, 0px) !important;
-}
-
 .backdrop {
   position: fixed;
   inset: 0;
@@ -16,13 +9,12 @@
   opacity: 0;
 }
 
-/* Centred above the on-screen keyboard, if there is one. */
 .sheet {
   position: fixed;
-  inset: 0 0 var(--keyboard-inset, 0px);
+  inset: 0;
   width: min(440px, calc(100vw - 32px));
   height: fit-content;
-  max-height: calc(var(--visual-viewport-height, 100dvh) - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
   overscroll-behavior: contain;
   margin: auto;
@@ -50,28 +42,21 @@
   transform: translateY(14px) scale(0.965);
 }
 
-/* On a phone the sheet places and moves itself, so the centring comes off. It stops short of the top,
-   and of the keyboard, and scrolls inside when its fields need more room. */
-.sheet[data-presentation="sheet"] {
-  position: relative;
-  inset: auto;
-  width: 100%;
-  max-width: none;
-  max-height: calc(var(--available-height, 100dvh) - 12px - env(safe-area-inset-top, 0px));
-  margin: 0;
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  padding-inline: max(22px, env(safe-area-inset-left, 0px)) max(22px, env(safe-area-inset-right, 0px));
-  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-}
+/* On a phone it rests on the bottom edge and scrolls inside when its fields need more room. */
+@media (max-width: 640px) {
+  .sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - 12px);
+    margin: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    padding-inline: max(22px, env(safe-area-inset-left, 0px)) max(22px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
 
-/* Over the keyboard the home indicator is hidden, so the sheet needs no room for it. */
-[data-keyboard] > .sheet[data-presentation="sheet"] {
-  padding-bottom: 22px;
-}
-
-.sheet[data-presentation="sheet"]:is([data-starting-style], [data-ending-style]) {
-  opacity: 1;
-  transform: none;
+  .sheet:is([data-starting-style], [data-ending-style]) {
+    transform: translateY(24px);
+  }
 }
 
 .head {

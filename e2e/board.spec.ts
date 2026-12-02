@@ -69,7 +69,7 @@ test('remove a tile, undo, and it is still there after a reload', async () => {
   await expect.poll(names).toEqual(['Sonarr', 'Jellyfin']);
 });
 
-test('on a phone, the add sheet rests on the bottom edge, then on the keyboard', async ({ browser }) => {
+test('on a phone, the add sheet rests on the bottom edge, keyboard or not', async ({ browser }) => {
   const phone = await browser.newPage({ ...devices['iPhone 14'], colorScheme: 'dark' });
   await phone.goto('/');
   await phone.getByLabel('Email').fill('alex@example.com');
@@ -85,9 +85,8 @@ test('on a phone, the add sheet rests on the bottom edge, then on the keyboard',
   const { width, height } = phone.viewportSize()!;
   await expect.poll(bottom).toBe(height);
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toBeInViewport();
-  // Chrome on an iPhone shrinks the page for the keyboard but keeps window.innerHeight at full height.
+  // A keyboard that shrinks the page.
   await sheet.getByRole('textbox', { name: 'Name' }).focus();
-  await phone.evaluate((full) => Object.defineProperty(window, 'innerHeight', { value: full }), height);
   await phone.setViewportSize({ width, height: height - 300 });
   await expect.poll(bottom).toBe(height - 300);
   await expect(sheet.getByRole('textbox', { name: 'Name' })).toBeInViewport();
