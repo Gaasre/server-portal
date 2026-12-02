@@ -6,7 +6,7 @@ Server Portal is a small, self-hosted start page where one household sees every 
 
 **Goals.** Every app is one tap away through its home link or its internet link. The board looks good and is as easy to rearrange as a phone's home screen. It is light enough to forget it is running. It is built from widgets, so app-specific widgets can come later without rework. The codebase is clean and documented enough to learn from.
 
-Server Portal is open source (MIT) and follows the same stack and repository rules as [Document Vault](https://github.com/Gaasre/document-vault).
+Server Portal is open source under the MIT license.
 
 ## Who uses it
 
@@ -71,11 +71,11 @@ v1 ships one kind of widget, the app tile, but the board treats it like any othe
 - Nobody installs third-party plugins at runtime.
 - Every call to an app's API goes through the server, so API keys never reach the browser.
 - API keys are stored in the database in the data folder. After you save a key, it is never sent back to the browser: the field shows that a key is saved, and you can replace it but not read it.
-- Keys are not encrypted on disk. Protecting the data folder is the host's job, the same call Document Vault made.
+- Keys are not encrypted on disk. Protecting the data folder is the host's job.
 
 ## Lightweight and easy to install
 
-Server Portal ships as one Docker image that runs one process with one data folder, and it runs on TrueNAS SCALE or any other Docker host. The data folder holds the database and the downloaded icons, so backing it up means copying that folder. These are goals to build toward, not checks in CI, the same as Document Vault.
+Server Portal ships as one Docker image that runs one process with one data folder, and it runs on TrueNAS SCALE or any other Docker host. The data folder holds the database and the downloaded icons, so backing it up means copying that folder. These are goals to build toward, not checks in CI.
 
 | Goal                                 | Target                                                                                                       |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
