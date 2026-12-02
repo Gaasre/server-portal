@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { devices, expect, type Page, test } from '@playwright/test';
 
 // One household's first day: each flow picks up where the last one left the board.
 test.describe.configure({ mode: 'serial' });
@@ -67,4 +67,22 @@ test('remove a tile, undo, and it is still there after a reload', async () => {
   await expect.poll(names).toEqual(['Sonarr', 'Jellyfin']);
   await page.reload();
   await expect.poll(names).toEqual(['Sonarr', 'Jellyfin']);
+});
+
+test('on a phone, the add sheet rests on the bottom edge with its fields in view', async ({ browser }) => {
+  const phone = await browser.newPage({ ...devices['iPhone 14'], colorScheme: 'dark' });
+  await phone.goto('/');
+  await phone.getByLabel('Email').fill('alex@example.com');
+  await phone.getByLabel('Password').fill('admin-password');
+  await phone.getByRole('button', { name: 'Sign in' }).tap();
+  await phone.getByRole('button', { name: 'Edit' }).tap();
+  await phone.getByRole('button', { name: 'Add app' }).last().tap({ force: true });
+  const sheet = phone.getByRole('dialog');
+  const bottom = async () => {
+    const box = await sheet.boundingBox();
+    return box && Math.round(box.y + box.height);
+  };
+  await expect.poll(bottom).toBe(phone.viewportSize()?.height);
+  await expect(sheet.getByRole('textbox', { name: 'Name' })).toBeInViewport();
+  await phone.close();
 });

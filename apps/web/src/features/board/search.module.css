@@ -20,6 +20,7 @@
   background: var(--surface);
   box-shadow: var(--edge), var(--shadow-tile);
   color: var(--text-faint);
+  font-size: var(--text-field);
   cursor: text;
   transition:
     box-shadow var(--dur-fast) var(--ease),
@@ -109,8 +110,9 @@
 @media (max-width: 699px) {
   .search {
     top: 0;
-    left: 16px;
-    width: calc(100% - 32px);
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+    width: auto;
     height: 52px;
     transform: translateY(calc(100dvh - 66px - env(safe-area-inset-bottom, 0px)));
     animation: none;
@@ -145,8 +147,12 @@
   }
 
   .hint {
+    padding-inline: 20px;
     border-radius: var(--radius-pill);
     font-size: var(--text-label);
+    line-height: var(--leading-tight);
+    text-align: center;
+    white-space: normal;
     background: var(--raised);
     -webkit-backdrop-filter: var(--blur);
     backdrop-filter: var(--blur);
