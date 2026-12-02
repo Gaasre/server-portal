@@ -12,6 +12,7 @@ import { readConfig } from '../src/config.ts';
 import { openDb } from '../src/platform/db.ts';
 import { silentLogger } from '../src/platform/logger.ts';
 import { runMigrations } from '../src/platform/migrate.ts';
+import { fakeCatalog } from './fake-catalog.ts';
 
 const MIGRATIONS = join(import.meta.dir, '../drizzle');
 
@@ -27,12 +28,14 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
   const db = openDb(':memory:');
   runMigrations(db, { dir: MIGRATIONS, log: silentLogger });
   cleanups.push(() => db.$client.close());
+  const iconCatalog = fakeCatalog();
   const built = createApp({
     config: readConfig({ DATA_DIR: dataDir, ...opts.env }),
     log: silentLogger,
     version: '0.0.0-test',
     db,
     secret: 'test-secret-that-is-long-enough-to-sign',
+    iconCatalog,
     ...opts.deps,
   });
 
@@ -47,19 +50,23 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
       }),
     );
 
-  /** Signs in through Better Auth's route and returns a client for that account. */
-  async function signIn(email: string, password: string) {
+  /** Signs in through Better Auth's route and returns the session cookie. */
+  async function sessionCookie(email: string, password: string) {
     const res = await built.app.request('http://localhost/api/auth/sign-in/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: 'http://localhost' },
       body: JSON.stringify({ email, password }),
     });
     if (!res.ok) throw new Error(`Sign-in failed: ${res.status} ${await res.text()}`);
-    const value = res.headers
+    return res.headers
       .getSetCookie()
       .map((c) => c.split(';')[0])
       .join('; ');
-    return client({ value });
+  }
+
+  /** Signs in and returns a client for that account. */
+  async function signIn(email: string, password: string) {
+    return client({ value: await sessionCookie(email, password) });
   }
 
   /** A set-up portal with its admin, signed in. */
@@ -74,5 +81,5 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
     return signIn('sam@example.com', 'member-password');
   }
 
-  return { ...built, dataDir, client, signIn, withAdmin, withMember };
+  return { ...built, dataDir, iconCatalog, client, sessionCookie, signIn, withAdmin, withMember };
 }
