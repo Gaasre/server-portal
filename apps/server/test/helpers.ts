@@ -36,6 +36,8 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
     db,
     secret: 'test-secret-that-is-long-enough-to-sign',
     iconCatalog,
+    // Tests never reach the network: every app answers 200 unless a test says otherwise.
+    probe: async () => 200,
     ...opts.deps,
   });
 

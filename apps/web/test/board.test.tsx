@@ -17,10 +17,17 @@ describe('board', () => {
     expect(link?.getAttribute('target')).toBe('_blank');
   });
 
+  test('a tile shows the status the server reports', async () => {
+    renderBoard('member', [jellyfin], {
+      statuses: [{ id: jellyfin.id, status: 'down', checkedAt: Date.now() }],
+    });
+    expect(await findByRole(document.body, 'img', { name: 'Not answering' })).toBeTruthy();
+  });
+
   test('in edit mode an arrow key moves the focused tile one place', async () => {
     const moves: unknown[] = [];
     renderBoard('admin', [jellyfin, sonarr], {
-      widgets: { move: async (input: unknown) => moves.push(input) },
+      calls: { widgets: { move: async (input: unknown) => moves.push(input) } },
     });
     await findByText(document.body, 'Jellyfin');
     getByRole(document.body, 'button', { name: /Edit/ }).click();

@@ -40,7 +40,12 @@ export function AppTile(props: TileProps<'app'>) {
       <IconPlate class={styles.icon} id={s().iconId ?? null} name={s().name} />
       <Show when={s().statusCheck}>
         <span class={styles.status} role="img" aria-label={STATUS[status()]} title={STATUS[status()]}>
-          <span class={styles.dot} />
+          <span class={styles.dot}>
+            {/* A new ring for each new status, so it spreads once when the app changes state. */}
+            <Show when={status()} keyed>
+              {(_status) => <span class={styles.ring} />}
+            </Show>
+          </span>
           <span class={styles.statusText} aria-hidden="true">
             {STATUS[status()]}
           </span>

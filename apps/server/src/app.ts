@@ -14,13 +14,17 @@ import { createIcons } from './modules/icons/service.ts';
 import { meRouter } from './modules/me/router.ts';
 import { membersRouter } from './modules/members/router.ts';
 import { setupRouter } from './modules/setup/router.ts';
+import { statusRouter } from './modules/status/router.ts';
+import { createStatus } from './modules/status/service.ts';
 import { systemRouter } from './modules/system/router.ts';
 import type { Db } from './platform/db.ts';
+import { createHttpProbe, type HttpProbe } from './platform/http-probe.ts';
 import type { IconCatalog } from './platform/icon-catalog.ts';
 import type { Logger } from './platform/logger.ts';
 import { allowedHosts, isHttps, securityHeaders } from './platform/security.ts';
 import { createWebFiles } from './platform/web-files.ts';
 import { os } from './rpc.ts';
+import { statusUrlOf } from './widgets/registry.ts';
 
 export type Deps = {
   config: Config;
@@ -34,6 +38,8 @@ export type Deps = {
   iconCatalog: IconCatalog;
   /** Folder of the built web app. Left out in tests and while Vite serves the app. */
   webDir?: string;
+  /** How status checks reach the apps. Tests hand in a fake. */
+  probe?: HttpProbe;
 };
 
 /** Builds the whole server from its parts, so tests can swap any of them. */
@@ -43,8 +49,17 @@ export function createApp(deps: Deps) {
   const auth = createAuth({ db, secret: deps.secret });
   const accounts = createAccounts(auth, db);
   const guard = guards(accounts);
-  const board = createBoard(db);
+  const board = createBoard(db, { onSaved: (w) => void status.checkOne(w.id) });
   const icons = createIcons({ db, dataDir: config.dataDir, catalog: deps.iconCatalog, log });
+  const status = createStatus({
+    probe: deps.probe ?? createHttpProbe(),
+    log,
+    targets: () =>
+      board.list().flatMap((w) => {
+        const url = statusUrlOf(w);
+        return url ? [{ id: w.id, url }] : [];
+      }),
+  });
 
   const router = os.router({
     system: systemRouter(deps.version),
@@ -53,6 +68,7 @@ export function createApp(deps: Deps) {
     members: membersRouter(accounts, guard),
     ...boardRouter(board, guard),
     icons: iconsRouter(icons, guard),
+    status: statusRouter(status, guard),
   });
 
   const rpc = new RPCHandler(router, {
@@ -103,9 +119,13 @@ export function createApp(deps: Deps) {
       const sweep = () => background.sweep();
       sweep();
       const timer = setInterval(sweep, 60 * 60 * 1000);
-      return () => clearInterval(timer);
+      const stopStatus = status.start();
+      return () => {
+        clearInterval(timer);
+        stopStatus();
+      };
     },
   };
 
-  return { app, accounts, board, icons, background };
+  return { app, accounts, board, icons, status, background };
 }

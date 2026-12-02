@@ -1,4 +1,4 @@
-import type { Account, Widget } from '@server-portal/contract';
+import type { Account, Widget, WidgetStatus } from '@server-portal/contract';
 import { render } from '@solidjs/web';
 import { afterEach } from 'vitest';
 import { type Api, ApiContext } from '../src/api.ts';
@@ -24,9 +24,17 @@ export const sonarr: Widget = {
   settings: { name: 'Sonarr', homeUrl: 'http://nas.local:8989', statusCheck: false },
 };
 
-/** The board page for an account, over an API that answers with these widgets and any other calls given. */
-export function renderBoard(role: Account['role'], widgets: Widget[] = [jellyfin], calls: object = {}) {
-  const api = { board: { get: async () => ({ widgets }) }, ...calls } as unknown as Api;
+/** The board page for an account, over an API that answers with these widgets and statuses, and any other calls given. */
+export function renderBoard(
+  role: Account['role'],
+  widgets: Widget[] = [jellyfin],
+  { statuses = [], calls = {} }: { statuses?: WidgetStatus[]; calls?: object } = {},
+) {
+  const api = {
+    board: { get: async () => ({ widgets }) },
+    status: { list: async () => statuses },
+    ...calls,
+  } as unknown as Api;
   const account: Account = { id: 'a1', name: 'Sam', email: 'sam@example.com', role };
   const root = document.createElement('div');
   document.body.append(root);

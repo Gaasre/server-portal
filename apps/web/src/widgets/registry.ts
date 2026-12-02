@@ -1,8 +1,8 @@
-import type { Size, Widget, WidgetKind } from '@server-portal/contract';
+import type { Size, Status, Widget, WidgetKind } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { appWidget } from './app/index.ts';
 
-export type Status = 'up' | 'down' | 'unknown';
+export type { Status };
 export type WidgetOf<K extends WidgetKind> = Extract<Widget, { kind: K }>;
 export type SettingsOf<K extends WidgetKind> = WidgetOf<K>['settings'];
 

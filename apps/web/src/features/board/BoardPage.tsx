@@ -8,6 +8,7 @@ import { partOf } from '../../widgets/registry.ts';
 import { Board } from './Board.tsx';
 import styles from './board.module.css';
 import { createBoardState } from './state.ts';
+import { createStatuses } from './status.ts';
 import { type SheetMode, WidgetSheet } from './WidgetSheet.tsx';
 
 const TOAST_MS = 5000;
@@ -17,7 +18,8 @@ type Note = { message: string; detail?: string; action?: { label: string; onClic
 /** The signed-in page: the name, the Edit button for the admin, the account button and the board. */
 export function BoardPage(props: { account: Account; menu: JSX.Element }) {
   const api = useContext(ApiContext);
-  const state = createBoardState(api);
+  const statuses = createStatuses(api);
+  const state = createBoardState(api, { onSaved: statuses.soon });
   const admin = () => props.account.role === 'admin';
   const [editing, setEditing] = createSignal(false);
   const [sheetOpen, setSheetOpen] = createSignal(false);
@@ -91,6 +93,7 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             widgets={state.board.widgets}
             editing={editing()}
             admin={admin()}
+            status={statuses.of}
             onAdd={() => {
               setEditing(true);
               open({ kind: 'add', widgetKind: 'app' });
