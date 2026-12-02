@@ -88,7 +88,7 @@ These steps are for TrueNAS SCALE 24.10 or later, where apps run on Docker. They
    ```yaml
    services:
      portal:
-       image: ghcr.io/gaasre/server-portal:0.1.1
+       image: ghcr.io/gaasre/server-portal:0.1.2
        restart: unless-stopped
        # Run as TrueNAS's apps user, which the Apps preset lets write to the dataset.
        user: "568:568"
