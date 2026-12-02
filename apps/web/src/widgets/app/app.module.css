@@ -60,6 +60,8 @@
 }
 
 .dot {
+  --light-delay: calc(min(var(--i, 0), 18) * var(--stagger));
+  position: relative;
   width: 8px;
   height: 8px;
   flex: none;
@@ -67,9 +69,52 @@
   color: var(--unknown);
   background: currentColor;
   transition:
-    color var(--dur-glide) var(--ease),
-    background var(--dur-glide) var(--ease),
-    box-shadow var(--dur-glide) var(--ease);
+    color var(--dur-glide) var(--ease) var(--light-delay),
+    background var(--dur-glide) var(--ease) var(--light-delay),
+    box-shadow var(--dur-glide) var(--ease) var(--light-delay);
+}
+
+/* When an app changes state, a ring spreads once from its dot; the first answers light the
+   board in a row. A dot that is down repeats it slowly. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: ping var(--dur-slow) var(--ease) var(--light-delay);
+}
+
+[data-status="unknown"] .ring {
+  animation: none;
+}
+
+[data-status="down"] .ring {
+  animation: ping-again calc(var(--dur-slow) * 5) var(--ease) var(--light-delay) infinite;
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@keyframes ping-again {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
 }
 
 [data-status="up"] .dot {

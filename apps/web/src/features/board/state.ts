@@ -4,14 +4,16 @@ import type { Api } from '../../api.ts';
 
 /**
  * The board as the server has it, with each change shown at once. A change the server refuses
- * falls back to what it had, and the caller says why.
+ * falls back to what it had, and the caller says why. `onSaved` hears about every widget that is
+ * added, changed or restored.
  */
-export function createBoardState(api: Api) {
+export function createBoardState(api: Api, hooks: { onSaved?: () => void } = {}) {
   const [board, setBoard] = createOptimisticStore(() => api.board.get(), null, { key: 'id' });
   const find = (id: string) => board.widgets.find((w) => w.id === id);
 
   const create = action(async function* (input: NewWidget) {
     const made = await api.widgets.create(input);
+    hooks.onSaved?.();
     yield;
     refresh(board);
     return made;
@@ -23,6 +25,7 @@ export function createBoardState(api: Api) {
       if (w) w.settings = input.settings;
     });
     await api.widgets.update(input);
+    hooks.onSaved?.();
     yield;
     refresh(board);
   });
@@ -61,6 +64,7 @@ export function createBoardState(api: Api) {
 
   const restore = action(async function* (id: string) {
     await api.widgets.restore({ id });
+    hooks.onSaved?.();
     yield;
     refresh(board);
   });
