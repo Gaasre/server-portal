@@ -18,7 +18,9 @@ describe('board', () => {
   });
 
   test('a tile shows the status the server reports', async () => {
-    renderBoard('member', [jellyfin], [{ id: jellyfin.id, status: 'down', checkedAt: Date.now() }]);
+    renderBoard('member', [jellyfin], {
+      statuses: [{ id: jellyfin.id, status: 'down', checkedAt: Date.now() }],
+    });
     expect(await findByRole(document.body, 'img', { name: 'Not answering' })).toBeTruthy();
   });
 });

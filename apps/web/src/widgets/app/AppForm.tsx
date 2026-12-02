@@ -1,6 +1,7 @@
 import { AppSettings } from '@server-portal/contract';
 import { Switch, TextField } from '@server-portal/ui';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import { type IconChoice, IconField } from '../../icons/IconField.tsx';
 import type { FormProps } from '../registry.ts';
 import styles from './app.module.css';
 
@@ -18,6 +19,10 @@ export function AppForm(props: FormProps<'app'>) {
   const [internet, setInternet] = createSignal(() => props.initial?.internetUrl ?? '');
   const [description, setDescription] = createSignal(() => props.initial?.description ?? '');
   const [statusCheck, setStatusCheck] = createSignal(() => props.initial?.statusCheck ?? true);
+  const [icon, setIcon] = createSignal<IconChoice>(() => ({
+    iconId: props.initial?.iconId ?? null,
+    tint: props.initial?.tint ?? null,
+  }));
 
   const parsed = createMemo(() =>
     AppSettings.safeParse({
@@ -25,6 +30,8 @@ export function AppForm(props: FormProps<'app'>) {
       homeUrl: withScheme(home()),
       internetUrl: withScheme(internet()),
       description: description().trim() || undefined,
+      iconId: icon().iconId ?? undefined,
+      tint: icon().tint ?? undefined,
       statusCheck: statusCheck(),
     }),
   );
@@ -54,6 +61,7 @@ export function AppForm(props: FormProps<'app'>) {
         placeholder="Jellyfin"
         autofocus={!props.initial}
       />
+      <IconField name={name()} value={icon()} onChange={setIcon} matchName={!props.initial} />
       <TextField
         label="Home link"
         type="url"

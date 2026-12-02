@@ -1,5 +1,6 @@
 import { GlobeGlyph, HouseGlyph } from '@server-portal/ui';
 import { For, Show } from 'solid-js';
+import { IconPlate } from '../../icons/IconPlate.tsx';
 import type { Status, TileProps } from '../registry.ts';
 import styles from './app.module.css';
 
@@ -33,9 +34,10 @@ export function AppTile(props: TileProps<'app'>) {
         e.currentTarget.querySelector('a')?.click();
       }}
     >
-      <span class={styles.icon} aria-hidden="true">
-        {s().name.trim().charAt(0).toUpperCase() || '?'}
-      </span>
+      <Show when={s().tint}>
+        {(tint) => <span class={styles.aura} style={{ '--tint': tint() }} aria-hidden="true" />}
+      </Show>
+      <IconPlate class={styles.icon} id={s().iconId ?? null} name={s().name} />
       <Show when={s().statusCheck}>
         <span class={styles.status} role="img" aria-label={STATUS[status()]} title={STATUS[status()]}>
           <span class={styles.dot}>

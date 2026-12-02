@@ -8,6 +8,9 @@ import { authRoutes } from './modules/auth/routes.ts';
 import { createAccounts } from './modules/auth/service.ts';
 import { boardRouter } from './modules/board/router.ts';
 import { createBoard } from './modules/board/service.ts';
+import { iconsRouter } from './modules/icons/router.ts';
+import { iconRoutes } from './modules/icons/routes.ts';
+import { createIcons } from './modules/icons/service.ts';
 import { meRouter } from './modules/me/router.ts';
 import { membersRouter } from './modules/members/router.ts';
 import { setupRouter } from './modules/setup/router.ts';
@@ -16,6 +19,7 @@ import { createStatus } from './modules/status/service.ts';
 import { systemRouter } from './modules/system/router.ts';
 import type { Db } from './platform/db.ts';
 import { createHttpProbe, type HttpProbe } from './platform/http-probe.ts';
+import type { IconCatalog } from './platform/icon-catalog.ts';
 import type { Logger } from './platform/logger.ts';
 import { allowedHosts, isHttps, securityHeaders } from './platform/security.ts';
 import { createWebFiles } from './platform/web-files.ts';
@@ -30,6 +34,8 @@ export type Deps = {
   db: Db;
   /** The key that signs sessions. */
   secret: string;
+  /** Where icons are searched and downloaded from. */
+  iconCatalog: IconCatalog;
   /** Folder of the built web app. Left out in tests and while Vite serves the app. */
   webDir?: string;
   /** How status checks reach the apps. Tests hand in a fake. */
@@ -44,6 +50,7 @@ export function createApp(deps: Deps) {
   const accounts = createAccounts(auth, db);
   const guard = guards(accounts);
   const board = createBoard(db, { onSaved: (w) => void status.checkOne(w.id) });
+  const icons = createIcons({ db, dataDir: config.dataDir, catalog: deps.iconCatalog, log });
   const status = createStatus({
     probe: deps.probe ?? createHttpProbe(),
     log,
@@ -60,6 +67,7 @@ export function createApp(deps: Deps) {
     me: meRouter(accounts, guard),
     members: membersRouter(accounts, guard),
     ...boardRouter(board, guard),
+    icons: iconsRouter(icons, guard),
     status: statusRouter(status, guard),
   });
 
@@ -86,6 +94,7 @@ export function createApp(deps: Deps) {
   app.use('/rpc/*', allowedHosts(config));
 
   app.route('/', authRoutes(auth, config));
+  app.route('/', iconRoutes(icons, accounts, config));
 
   app.all('/rpc/*', async (c) => {
     const { matched, response } = await rpc.handle(c.req.raw, {
@@ -101,8 +110,13 @@ export function createApp(deps: Deps) {
 
   /** Work that runs beside the requests. `main.ts` starts it; tests call the parts by hand. */
   const background = {
+    /** Deletes widgets removed over an hour ago, then the icons no widget uses. */
+    sweep(now = Date.now()) {
+      board.sweep(now);
+      icons.removeUnused(board.iconIds(), now);
+    },
     start() {
-      const sweep = () => board.sweep();
+      const sweep = () => background.sweep();
       sweep();
       const timer = setInterval(sweep, 60 * 60 * 1000);
       const stopStatus = status.start();
@@ -113,5 +127,5 @@ export function createApp(deps: Deps) {
     },
   };
 
-  return { app, accounts, board, status, background };
+  return { app, accounts, board, icons, status, background };
 }

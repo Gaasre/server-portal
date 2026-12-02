@@ -21,7 +21,7 @@ export const jellyfin: Widget = {
 export function renderBoard(
   role: Account['role'],
   widgets: Widget[] = [jellyfin],
-  statuses: WidgetStatus[] = [],
+  { statuses = [] }: { statuses?: WidgetStatus[] } = {},
 ) {
   const api = {
     board: { get: async () => ({ widgets }) },
