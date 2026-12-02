@@ -1,9 +1,10 @@
 import type { Size, Widget } from '@server-portal/contract';
 import { Button, MinusGlyph, PlusGlyph, SortableGrid } from '@server-portal/ui';
 import { Dynamic } from '@solidjs/web';
-import { Show } from 'solid-js';
-import { partOf, type Status } from '../../widgets/registry.ts';
+import { createMemo, Show } from 'solid-js';
+import { partOf, type Status, type Which } from '../../widgets/registry.ts';
 import styles from './board.module.css';
+import { aimOf, matching } from './search.ts';
 
 export type BoardProps = {
   widgets: Widget[];
@@ -18,12 +19,21 @@ export type BoardProps = {
   onAdd: () => void;
   /** A long press on a phone, which starts edit mode. */
   onLongPress: () => void;
+  /** While searching, only matches show, and the first one marks the link Enter opens. */
+  query: string;
+  want: Which;
+  gridRef?: (el: HTMLOListElement) => void;
 };
 
 const title = (w: Widget) => partOf(w.kind).title(w.settings);
 
 /** The grid of widgets. Phones show the same order in fewer columns. */
 export function Board(props: BoardProps) {
+  const searching = () => props.query.trim() !== '';
+  const hits = createMemo(() => matching(props.widgets, props.query));
+  const found = createMemo(() => new Set(hits().map((w) => w.id)));
+  const isFirst = (w: Widget) => searching() && hits()[0]?.id === w.id;
+
   return (
     <Show
       when={props.widgets.length || props.editing}
@@ -39,6 +49,8 @@ export function Board(props: BoardProps) {
           onMove={(id, to) => props.onMove(id, to)}
           onResize={(id, size) => props.onResize(id, size)}
           onLongPress={props.admin ? () => props.onLongPress() : undefined}
+          shown={searching() ? (w) => found().has(w.id) : undefined}
+          gridRef={props.gridRef}
           label="Apps"
           class={props.editing ? styles.editing : undefined}
           after={
@@ -52,13 +64,14 @@ export function Board(props: BoardProps) {
         >
           {(w, size) => (
             <>
-              <div class={styles.surface}>
+              <div class={styles.surface} data-first={isFirst(w) ? '' : undefined}>
                 <Dynamic
                   component={partOf(w.kind).Tile}
                   widget={w}
                   size={size()}
                   status={props.status?.(w.id)}
                   editing={props.editing}
+                  aim={isFirst(w) ? aimOf(w, props.want) : undefined}
                 />
                 <Show when={props.editing}>
                   <button
@@ -84,6 +97,9 @@ export function Board(props: BoardProps) {
             </>
           )}
         </SortableGrid>
+        <Show when={searching() && !hits().length}>
+          <p class={styles.noMatch}>No app matches “{props.query.trim()}”.</p>
+        </Show>
         <p id="board-keys" class="sr-only">
           Drag to move, pull the corner to resize, or use the arrow keys to move one place.
         </p>

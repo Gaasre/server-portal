@@ -1,12 +1,14 @@
 import type { Account, Widget } from '@server-portal/contract';
-import { Button, CheckGlyph, Logo, Toast } from '@server-portal/ui';
+import { Button, CheckGlyph, glide, Logo, Toast } from '@server-portal/ui';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Loading, onFlush, Show, useContext } from 'solid-js';
+import { createSignal, Loading, onFlush, onSettled, Show, useContext } from 'solid-js';
 import { ApiContext } from '../../api.ts';
 import { messageOf } from '../../errors.ts';
-import { partOf } from '../../widgets/registry.ts';
+import { partOf, type Which } from '../../widgets/registry.ts';
 import { Board } from './Board.tsx';
 import styles from './board.module.css';
+import { Search } from './Search.tsx';
+import { aimOf, linkOf, matching } from './search.ts';
 import { createBoardState } from './state.ts';
 import { createStatuses } from './status.ts';
 import { type SheetMode, WidgetSheet } from './WidgetSheet.tsx';
@@ -15,7 +17,7 @@ const TOAST_MS = 5000;
 
 type Note = { message: string; detail?: string; action?: { label: string; onClick: () => void } };
 
-/** The signed-in page: the name, the Edit button for the admin, the account button and the board. */
+/** The signed-in page: the name, search, the Edit button for the admin, the account button and the board. */
 export function BoardPage(props: { account: Account; menu: JSX.Element }) {
   const api = useContext(ApiContext);
   const statuses = createStatuses(api);
@@ -25,7 +27,13 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
   const [sheetOpen, setSheetOpen] = createSignal(false);
   const [sheet, setSheet] = createSignal<SheetMode>();
   const [note, setNote] = createSignal<Note>();
+  const [query, setQuery] = createSignal('');
+  const [focused, setFocused] = createSignal(false);
+  const [shift, setShift] = createSignal(false);
+  const up = () => focused() || query() !== '';
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
+  let grid: HTMLOListElement | undefined;
+  let input: HTMLInputElement | undefined;
 
   function tell(next: Note) {
     clearTimeout(noteTimer);
@@ -34,6 +42,66 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
   }
 
   const failed = (message: string) => tell({ message: 'That change did not save', detail: message });
+
+  /** Tiles that stop matching fade where they stand, and the rest glide together. */
+  function search(next: string) {
+    glide(grid, () => setQuery(next));
+    if (window.scrollY) window.scrollTo({ top: 0 });
+  }
+
+  function openFirst(want: Which) {
+    const first = matching(state.board.widgets, query())[0];
+    const which = first && aimOf(first, want);
+    const url = which && linkOf(first, which);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function edit(on: boolean) {
+    if (on) {
+      if (query()) search('');
+      input?.blur();
+    }
+    setEditing(on);
+  }
+
+  // Typing anywhere searches, / jumps to search, Escape steps back. Holding Shift aims at the internet link.
+  function onKey(e: KeyboardEvent) {
+    setShift(e.shiftKey);
+    if (e.type !== 'keydown') return;
+    const at = e.target instanceof Element ? e.target : document.body;
+    if (sheetOpen() || at.closest('[role="menu"], [role="dialog"]')) return;
+    if (e.key === 'Escape') {
+      if (query()) search('');
+      else if (document.activeElement === input) input?.blur();
+      else if (editing()) edit(false);
+      return;
+    }
+    if (
+      editing() ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      at.closest('input, textarea, select, [contenteditable]')
+    )
+      return;
+    if (e.key === '/') {
+      e.preventDefault();
+      input?.select();
+      input?.focus();
+    } else if (e.key.length === 1 && e.key !== ' ') input?.focus();
+  }
+  const noShift = () => setShift(false);
+
+  onSettled(() => {
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKey);
+    window.addEventListener('blur', noShift);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keyup', onKey);
+      window.removeEventListener('blur', noShift);
+    };
+  });
 
   function open(mode: SheetMode) {
     setSheet(mode);
@@ -56,11 +124,12 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
         },
       });
     });
-    state.remove(widget.id).catch((err) => failed(messageOf(err)));
+    // The tile shrinks away where it stood and the rest glide together.
+    glide(grid, () => state.remove(widget.id).catch((err) => failed(messageOf(err))));
   }
 
   return (
-    <div class={styles.page}>
+    <div class={styles.page} data-searching={up() ? '' : undefined}>
       <header class={styles.top}>
         <h1 class={styles.brand} data-logo-hover>
           <Logo class={styles.mark} play />
@@ -73,9 +142,7 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
               class={styles.edit}
               aria-pressed={editing() ? 'true' : 'false'}
               data-on={editing() ? '' : undefined}
-              onClick={() => {
-                setEditing(!editing());
-              }}
+              onClick={() => edit(!editing())}
             >
               <span class={styles.editOff}>Edit</span>
               <span class={styles.editOn}>
@@ -87,6 +154,17 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
           {props.menu}
         </div>
       </header>
+      <Search
+        query={query()}
+        up={up()}
+        editing={editing()}
+        onQuery={search}
+        onOpen={openFirst}
+        onFocusChange={setFocused}
+        inputRef={(el) => {
+          input = el;
+        }}
+      />
       <main class={styles.main}>
         <Loading fallback={<p class={styles.loading}>Loading the board…</p>}>
           <Board
@@ -95,14 +173,19 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             admin={admin()}
             status={statuses.of}
             onAdd={() => {
-              setEditing(true);
+              edit(true);
               open({ kind: 'add', widgetKind: 'app' });
             }}
             onChange={(widget) => open({ kind: 'change', widget })}
             onRemove={remove}
             onMove={(id, to) => state.move(id, to).catch((err) => failed(messageOf(err)))}
             onResize={(id, size) => state.resize(id, size).catch((err) => failed(messageOf(err)))}
-            onLongPress={() => setEditing(true)}
+            onLongPress={() => edit(true)}
+            query={query()}
+            want={shift() ? 'internet' : 'home'}
+            gridRef={(el) => {
+              grid = el;
+            }}
           />
         </Loading>
       </main>

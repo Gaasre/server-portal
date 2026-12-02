@@ -1,0 +1,168 @@
+/* A glass pill in the middle of the header. It sits on the page like the header, without a bar. */
+.search {
+  position: fixed;
+  z-index: 11;
+  top: 20px;
+  left: 50%;
+  width: clamp(240px, 38vw, 520px);
+  height: var(--control-h);
+  transform: translateX(-50%);
+  animation: drop var(--dur-glide) var(--ease) backwards;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--edge), var(--shadow-tile);
+  color: var(--text-faint);
+  cursor: text;
+  transition:
+    box-shadow var(--dur-fast) var(--ease),
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease),
+    visibility 0s;
+}
+
+.field:focus-within {
+  background: var(--surface-hover);
+  box-shadow:
+    var(--edge),
+    var(--shadow-tile),
+    0 0 0 2px var(--focus);
+}
+
+.field svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: color var(--dur-base) var(--ease);
+}
+
+.field:focus-within svg {
+  color: var(--text-muted);
+  animation: peek 520ms var(--ease-lift);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  appearance: none;
+}
+
+.field input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* In edit mode the search fades into a line that says how editing works. */
+.hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(9px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease);
+}
+
+.search[data-editing] .field {
+  opacity: 0;
+  transform: translateY(-9px) scale(0.98);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease),
+    visibility 0s linear var(--dur-base);
+}
+
+.search[data-editing] .hint {
+  opacity: 1;
+  transform: none;
+}
+
+/* On a phone, search is a glass dock under the thumb. It rises under the header while it is used. */
+@media (max-width: 699px) {
+  .search {
+    top: 0;
+    left: 16px;
+    width: calc(100% - 32px);
+    height: 52px;
+    transform: translateY(calc(100dvh - 66px - env(safe-area-inset-bottom, 0px)));
+    animation: none;
+    transition: transform var(--dur-glide) var(--ease);
+  }
+
+  .search[data-up] {
+    transform: translateY(calc(var(--head-h) + 12px));
+  }
+
+  .field {
+    gap: 11px;
+    padding: 0 18px;
+    font-size: 16px;
+    background: var(--raised);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--shadow-raised);
+  }
+
+  .field:focus-within {
+    background: var(--raised);
+    box-shadow:
+      var(--edge),
+      var(--shadow-raised),
+      0 0 0 2px var(--focus);
+  }
+
+  .field svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hint {
+    border-radius: var(--radius-pill);
+    font-size: var(--text-label);
+    background: var(--raised);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--edge), var(--shadow-raised);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@keyframes peek {
+  40% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+}

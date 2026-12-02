@@ -1,4 +1,5 @@
 .page {
+  --head-h: 78px;
   min-height: 100dvh;
 }
 
@@ -301,7 +302,51 @@
   margin-right: auto;
 }
 
+/* The first match while searching: a ring, and lit like a tile under the pointer. */
+.surface[data-first] {
+  box-shadow:
+    var(--edge),
+    var(--shadow-raised),
+    0 0 0 2px var(--focus);
+}
+
+.surface[data-first]::before {
+  opacity: 1;
+}
+
+.noMatch {
+  margin: 48px 0;
+  text-align: center;
+  color: var(--text-muted);
+  animation: rise var(--dur-glide) var(--ease);
+}
+
+/* On a phone the search dock sits under the thumb, so messages and the last tiles keep clear of it.
+   While it is up under the header, the board steps down to make room. */
+@media (max-width: 699px) {
+  .page {
+    --toast-lift: 58px;
+  }
+
+  .page[data-searching] {
+    --toast-lift: 0px;
+  }
+
+  .main {
+    padding-bottom: 104px;
+    transition: transform var(--dur-glide) var(--ease);
+  }
+
+  .page[data-searching] .main {
+    transform: translateY(64px);
+  }
+}
+
 @media (max-width: 519px) {
+  .page {
+    --head-h: 68px;
+  }
+
   .top {
     padding: 14px 16px 12px;
   }

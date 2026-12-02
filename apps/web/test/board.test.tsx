@@ -1,5 +1,5 @@
 import { findByRole, findByText, fireEvent, getByRole, queryByRole, waitFor } from '@testing-library/dom';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { jellyfin, renderBoard, sonarr } from './render.tsx';
 
 describe('board', () => {
@@ -35,5 +35,34 @@ describe('board', () => {
     change.focus();
     fireEvent.keyDown(change, { key: 'ArrowRight' });
     await waitFor(() => expect(moves).toEqual([{ id: 'w1', to: 1 }]));
+  });
+});
+
+describe('search', () => {
+  test('typing filters the tiles by name and description', async () => {
+    renderBoard('member', [jellyfin, { ...sonarr, settings: { ...sonarr.settings, description: 'Series' } }]);
+    await findByText(document.body, 'Jellyfin');
+    fireEvent.input(getByRole(document.body, 'searchbox'), { target: { value: 'series' } });
+    const shown = [...document.querySelectorAll('li[data-sortable-id]:not([hidden]) h2')].map(
+      (h) => h.textContent,
+    );
+    expect(shown).toEqual(['Sonarr']);
+  });
+
+  test('Enter opens the home link of the first match, and Shift+Enter its internet link', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderBoard('member', [
+      { ...jellyfin, settings: { ...jellyfin.settings, internetUrl: 'https://jellyfin.example.com' } },
+    ]);
+    await findByText(document.body, 'Jellyfin');
+    const box = getByRole(document.body, 'searchbox');
+    fireEvent.input(box, { target: { value: 'jelly' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(open.mock.calls.map((c) => c[0])).toEqual([
+      'http://nas.local:8096',
+      'https://jellyfin.example.com',
+    ]);
+    open.mockRestore();
   });
 });
