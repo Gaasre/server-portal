@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" role="img" aria-label="Server Portal"><style>.i{fill:#1B1F1C}.u{fill:#2B9461}
+.a,.b,.d,.r{transform-box:fill-box;transform-origin:center}
+.a{transform-origin:center bottom;animation:grow .56s cubic-bezier(.22,1,.36,1) backwards}
+.b{animation:pop .48s cubic-bezier(.34,1.4,.64,1) .17s backwards}
+.d{animation:on .42s cubic-bezier(.34,1.4,.64,1) .43s backwards,breathe 5s cubic-bezier(.65,0,.35,1) 1.6s infinite}
+.r{opacity:0;animation:ring .9s cubic-bezier(.22,1,.36,1) .56s}
+@keyframes grow{from{transform:scaleY(.12);opacity:0}}
+@keyframes pop{from{transform:translateY(-6px) scale(.5);opacity:0}}
+@keyframes on{from{transform:scale(0)}}
+@keyframes ring{from{transform:scale(1);opacity:.6}to{transform:scale(3.2);opacity:0}}
+@keyframes breathe{50%{opacity:.66}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><rect class="i a" x="3" y="3" width="8" height="18" rx="2.5"/><circle class="u r" cx="17" cy="17" r="3"/><circle class="u d" cx="17" cy="17" r="3"/><rect class="i b" x="13" y="3" width="8" height="8" rx="2.5"/></svg>
