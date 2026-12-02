@@ -56,6 +56,7 @@ bun install
 bun run hooks      # once: the pre-commit secret scan (needs gitleaks)
 bun run dev        # server on :8080, web app on :5173
 bun run check && bun run typecheck && bun run test
+bun run e2e        # end-to-end flows against a fresh portal on :8080, such as the image
 ```
 
 How it is built is in [docs/architecture.md](docs/architecture.md), what v1 does in [docs/product.md](docs/product.md) and how it looks in [docs/design.md](docs/design.md). [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.

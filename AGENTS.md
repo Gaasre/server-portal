@@ -29,6 +29,7 @@ bun run dev        # server on :8080 and Vite on :5173
 bun run check      # Biome
 bun run typecheck  # tsc --build
 bun run test       # server and web tests
+bun run e2e        # Playwright flows against a fresh portal on :8080 (BASE_URL to change it)
 ```
 
 Commits and pull requests: a short imperative title, a plain description of what changed and why, squash merged.

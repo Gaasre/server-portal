@@ -14,10 +14,12 @@
     "format": "biome check --write .",
     "typecheck": "tsc --build",
     "test": "bun run --filter '@server-portal/server' test && bun run --filter '@server-portal/web' test",
-    "hooks": "git config core.hooksPath .githooks"
+    "hooks": "git config core.hooksPath .githooks",
+    "e2e": "playwright test -c e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.63.0",
     "typescript": "7.0.2"
   }
 }
