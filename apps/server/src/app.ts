@@ -1,10 +1,18 @@
 import { RPCHandler } from '@orpc/server/fetch';
-import { SimpleCsrfProtectionHandlerPlugin } from '@orpc/server/plugins';
+import { ResponseHeadersPlugin, SimpleCsrfProtectionHandlerPlugin } from '@orpc/server/plugins';
 import { Hono } from 'hono';
 import type { Config } from './config.ts';
+import { createAuth } from './modules/auth/auth.ts';
+import { guards } from './modules/auth/middleware.ts';
+import { authRoutes } from './modules/auth/routes.ts';
+import { createAccounts } from './modules/auth/service.ts';
+import { meRouter } from './modules/me/router.ts';
+import { membersRouter } from './modules/members/router.ts';
+import { setupRouter } from './modules/setup/router.ts';
 import { systemRouter } from './modules/system/router.ts';
+import type { Db } from './platform/db.ts';
 import type { Logger } from './platform/logger.ts';
-import { allowedHosts, securityHeaders } from './platform/security.ts';
+import { allowedHosts, isHttps, securityHeaders } from './platform/security.ts';
 import { createWebFiles } from './platform/web-files.ts';
 import { os } from './rpc.ts';
 
@@ -12,20 +20,31 @@ export type Deps = {
   config: Config;
   log: Logger;
   version: string;
+  /** An open, migrated database. */
+  db: Db;
+  /** The key that signs sessions. */
+  secret: string;
   /** Folder of the built web app. Left out in tests and while Vite serves the app. */
   webDir?: string;
 };
 
 /** Builds the whole server from its parts, so tests can swap any of them. */
 export function createApp(deps: Deps) {
-  const { config, log } = deps;
+  const { config, log, db } = deps;
+
+  const auth = createAuth({ db, secret: deps.secret });
+  const accounts = createAccounts(auth, db);
+  const guard = guards(accounts);
 
   const router = os.router({
     system: systemRouter(deps.version),
+    setup: setupRouter(accounts),
+    me: meRouter(accounts, guard),
+    members: membersRouter(accounts, guard),
   });
 
   const rpc = new RPCHandler(router, {
-    plugins: [new SimpleCsrfProtectionHandlerPlugin()],
+    plugins: [new SimpleCsrfProtectionHandlerPlugin(), new ResponseHeadersPlugin()],
     interceptors: [
       async ({ next }) => {
         try {
@@ -46,10 +65,12 @@ export function createApp(deps: Deps) {
   app.use('/api/*', allowedHosts(config));
   app.use('/rpc/*', allowedHosts(config));
 
+  app.route('/', authRoutes(auth, config));
+
   app.all('/rpc/*', async (c) => {
     const { matched, response } = await rpc.handle(c.req.raw, {
       prefix: '/rpc',
-      context: { headers: c.req.raw.headers },
+      context: { headers: c.req.raw.headers, https: isHttps(c.req.raw, config) },
     });
     return matched ? response : c.notFound();
   });
@@ -58,5 +79,5 @@ export function createApp(deps: Deps) {
   const web = createWebFiles(deps.webDir);
   app.get('*', (c) => web(new URL(c.req.url).pathname));
 
-  return { app };
+  return { app, accounts };
 }

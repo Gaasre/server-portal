@@ -9,7 +9,11 @@ import type { ContractRouterClient } from '@orpc/contract';
 import type { Contract } from '@server-portal/contract';
 import { createApp, type Deps } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
+import { openDb } from '../src/platform/db.ts';
 import { silentLogger } from '../src/platform/logger.ts';
+import { runMigrations } from '../src/platform/migrate.ts';
+
+const MIGRATIONS = join(import.meta.dir, '../drizzle');
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -20,22 +24,55 @@ afterEach(() => {
 export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Deps> } = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'portal-test-'));
   cleanups.push(() => rmSync(dataDir, { recursive: true, force: true }));
+  const db = openDb(':memory:');
+  runMigrations(db, { dir: MIGRATIONS, log: silentLogger });
+  cleanups.push(() => db.$client.close());
   const built = createApp({
     config: readConfig({ DATA_DIR: dataDir, ...opts.env }),
     log: silentLogger,
     version: '0.0.0-test',
+    db,
+    secret: 'test-secret-that-is-long-enough-to-sign',
     ...opts.deps,
   });
 
-  /** A typed client that calls the app in process. */
-  const client = () =>
+  /** A typed client that calls the app in process, keeping its session cookie like a browser. */
+  const client = (cookie = { value: '' }) =>
     createORPCClient<ContractRouterClient<Contract>>(
       new RPCLink({
         url: 'http://localhost/rpc',
+        headers: () => (cookie.value ? { cookie: cookie.value } : {}),
         fetch: async (request) => built.app.request(request),
         plugins: [new SimpleCsrfProtectionLinkPlugin()],
       }),
     );
 
-  return { ...built, dataDir, client };
+  /** Signs in through Better Auth's route and returns a client for that account. */
+  async function signIn(email: string, password: string) {
+    const res = await built.app.request('http://localhost/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) throw new Error(`Sign-in failed: ${res.status} ${await res.text()}`);
+    const value = res.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .join('; ');
+    return client({ value });
+  }
+
+  /** A set-up portal with its admin, signed in. */
+  async function withAdmin() {
+    await client().setup.createAdmin({ name: 'Alex', email: 'alex@example.com', password: 'admin-password' });
+    return signIn('alex@example.com', 'admin-password');
+  }
+
+  /** A member the admin added, signed in. */
+  async function withMember(admin: Awaited<ReturnType<typeof withAdmin>>) {
+    await admin.members.create({ name: 'Sam', email: 'sam@example.com', password: 'member-password' });
+    return signIn('sam@example.com', 'member-password');
+  }
+
+  return { ...built, dataDir, client, signIn, withAdmin, withMember };
 }

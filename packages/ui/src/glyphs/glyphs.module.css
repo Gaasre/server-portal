@@ -1,0 +1,63 @@
+.glyph {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.house,
+.meridian {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.door {
+  stroke-dasharray: 1;
+}
+
+/* Inside anything that is pointed at, the house hops and redraws its door, and the globe turns once. */
+@media (hover: hover) and (pointer: fine) {
+  :global([data-glyph-hover]):hover .house {
+    animation: hop 460ms var(--ease);
+  }
+
+  :global([data-glyph-hover]):hover .door {
+    animation: draw 460ms var(--ease) 60ms backwards;
+  }
+
+  :global([data-glyph-hover]):hover .meridian {
+    animation: turn 680ms var(--ease-inout);
+  }
+}
+
+.check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur-glide) var(--ease);
+}
+
+:global([data-on]) > .check path,
+:global([data-on]) .check path {
+  stroke-dashoffset: 0;
+  transition-delay: 90ms;
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes turn {
+  50% {
+    transform: scaleX(0.06);
+  }
+}

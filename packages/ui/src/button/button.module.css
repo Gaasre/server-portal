@@ -1,0 +1,82 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.button:active:not([data-disabled]) {
+  transform: scale(0.97);
+}
+
+.button[data-disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.button[data-pending] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.solid {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.solid:hover:not([data-disabled]) {
+  opacity: 0.92;
+}
+
+.quiet,
+.danger {
+  padding: 0 15px;
+  color: var(--text-muted);
+}
+
+.quiet:hover,
+.danger:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.danger,
+.danger:hover {
+  color: var(--down);
+}
+
+.pill,
+.round {
+  height: var(--control-h);
+  background: var(--surface);
+  box-shadow: var(--edge), var(--shadow-tile);
+}
+
+.pill:hover,
+.round:hover {
+  background: var(--surface-hover);
+}
+
+.round {
+  width: var(--control-h);
+  padding: 0;
+  color: var(--text-muted);
+}

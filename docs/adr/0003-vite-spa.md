@@ -13,3 +13,5 @@ A single-page app built by Vite into static files that the server serves. No ser
 ## Consequences
 
 No rendering work on the server and nothing to hydrate. The first paint waits for the script, which is small and served from the home network.
+
+The app has three screens, setup, sign-in and the board, and the session alone decides which one shows. Dialogs open over the board instead of on pages of their own, so there are no addresses to route and no router to ship.
