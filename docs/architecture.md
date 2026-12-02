@@ -55,7 +55,7 @@ packages/
   contract/    oRPC contract and Zod schemas, widget config schemas included
   ui/          our component library on ui-sdk, tokens, the sortable grid
 e2e/           Playwright tests against the built image
-docs/          product.md, architecture.md, install.md, adr/
+docs/          product.md, architecture.md, design.md, install.md, adr/
 .githooks/     pre-commit: gitleaks
 ```
 
@@ -114,7 +114,7 @@ The registries are typed against the contract's list of kinds, so a kind missing
 
 The board is stored as an ordered list, not a map of coordinates: each widget has a position and one of the four sizes, and the browser does the placing. That one choice makes phones reflow for free, keeps one layout to store, and turns a move into a single number.
 
-**Layout.** The board is a CSS Grid of square cells. A widget spans one or two columns and one or two rows, by its size. Container queries set the number of columns, from 2 on a phone to about 8 on a wide screen; the design pass fixes the exact steps. `grid-auto-flow: dense` fills the holes a wide tile leaves, so the board always looks packed. The cost: a small tile can sit visually just before a wide one that comes first in the list. Keyboard and screen-reader order follow the list.
+**Layout.** The board is a CSS Grid of square cells. A widget spans one or two columns and one or two rows, by its size. Container queries set the number of columns, from 2 on a phone to 8 on a wide screen; [design.md](design.md) has the exact steps. `grid-auto-flow: dense` fills the holes a wide tile leaves, so the board always looks packed. The cost: a small tile can sit visually just before a wide one that comes first in the list. Keyboard and screen-reader order follow the list.
 
 **Drag and resize.** `packages/ui` gets a `SortableGrid` built on pointer events, because ui-sdk has no sortable grid and the browser's built-in drag and drop does not work with touch.
 
