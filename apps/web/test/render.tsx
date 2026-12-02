@@ -17,15 +17,23 @@ export const jellyfin: Widget = {
   settings: { name: 'Jellyfin', homeUrl: 'http://nas.local:8096', statusCheck: true },
 };
 
-/** The board page for an account, over an API that answers with these widgets and statuses. */
+export const sonarr: Widget = {
+  id: 'w2',
+  kind: 'app',
+  size: 'small',
+  settings: { name: 'Sonarr', homeUrl: 'http://nas.local:8989', statusCheck: false },
+};
+
+/** The board page for an account, over an API that answers with these widgets and statuses, and any other calls given. */
 export function renderBoard(
   role: Account['role'],
   widgets: Widget[] = [jellyfin],
-  { statuses = [] }: { statuses?: WidgetStatus[] } = {},
+  { statuses = [], calls = {} }: { statuses?: WidgetStatus[]; calls?: object } = {},
 ) {
   const api = {
     board: { get: async () => ({ widgets }) },
     status: { list: async () => statuses },
+    ...calls,
   } as unknown as Api;
   const account: Account = { id: 'a1', name: 'Sam', email: 'sam@example.com', role };
   const root = document.createElement('div');

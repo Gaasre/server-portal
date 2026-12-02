@@ -123,7 +123,7 @@ The board is stored as an ordered list, not a map of coordinates: each widget ha
 - In edit mode, a press and drag lifts a tile. On a phone, a long press of about 400 ms enters edit mode and lifts the tile in one go.
 - The lifted tile follows the pointer. The tile under the pointer marks the drop place, and the others glide to their new spots. Motion uses tokens and stops under reduced motion.
 - Dragging the corner handle snaps the tile to the nearest of the four sizes, counted in cells.
-- With the keyboard, the arrow keys move the focused tile one place and a size menu changes its size. A live region says where it went.
+- With the keyboard, the arrow keys move the focused tile one place, and the size picker in its settings changes its size. A live region says where it went.
 
 **Saving.** `widgets.move` renumbers positions in one transaction and `widgets.resize` sets the size. The web app shows each change at once with Solid's optimistic store and rolls it back with a message if the server refuses, so there is no Save button.
 

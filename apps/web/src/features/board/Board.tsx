@@ -1,7 +1,7 @@
-import type { Widget } from '@server-portal/contract';
-import { Button, MinusGlyph, PlusGlyph } from '@server-portal/ui';
+import type { Size, Widget } from '@server-portal/contract';
+import { Button, MinusGlyph, PlusGlyph, SortableGrid } from '@server-portal/ui';
 import { Dynamic } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import { partOf, type Status } from '../../widgets/registry.ts';
 import styles from './board.module.css';
 
@@ -13,8 +13,14 @@ export type BoardProps = {
   status?: (id: string) => Status | undefined;
   onChange: (widget: Widget) => void;
   onRemove: (widget: Widget) => void;
+  onMove: (id: string, to: number) => void;
+  onResize: (id: string, size: Size) => void;
   onAdd: () => void;
+  /** A long press on a phone, which starts edit mode. */
+  onLongPress: () => void;
 };
+
+const title = (w: Widget) => partOf(w.kind).title(w.settings);
 
 /** The grid of widgets. Phones show the same order in fewer columns. */
 export function Board(props: BoardProps) {
@@ -24,48 +30,63 @@ export function Board(props: BoardProps) {
       fallback={<Empty admin={props.admin} onAdd={props.onAdd} />}
     >
       <div class={styles.frame}>
-        <ol class={[styles.grid, { [styles.editing]: props.editing }]} aria-label="Apps">
-          <For each={props.widgets}>
-            {(w, i) => (
-              <li class={styles.cell} data-size={w.size} style={{ '--i': i() }}>
-                <div class={styles.surface}>
-                  <Dynamic
-                    component={partOf(w.kind).Tile}
-                    widget={w}
-                    status={props.status?.(w.id)}
-                    editing={props.editing}
-                  />
-                  <Show when={props.editing}>
-                    <button
-                      type="button"
-                      class={styles.change}
-                      aria-label={`Change ${partOf(w.kind).title(w.settings)}`}
-                      onClick={() => props.onChange(w)}
-                    />
-                  </Show>
-                </div>
-                <Show when={props.editing}>
-                  <button
-                    type="button"
-                    class={styles.remove}
-                    aria-label={`Remove ${partOf(w.kind).title(w.settings)}`}
-                    onClick={() => props.onRemove(w)}
-                  >
-                    <MinusGlyph />
-                  </button>
-                </Show>
-              </li>
-            )}
-          </For>
-          <Show when={props.editing}>
-            <li class={[styles.cell, styles.addCell]}>
+        <SortableGrid
+          items={props.widgets}
+          idOf={(w) => w.id}
+          sizeOf={(w) => w.size}
+          nameOf={title}
+          editing={props.editing}
+          onMove={(id, to) => props.onMove(id, to)}
+          onResize={(id, size) => props.onResize(id, size)}
+          onLongPress={props.admin ? () => props.onLongPress() : undefined}
+          label="Apps"
+          class={props.editing ? styles.editing : undefined}
+          after={
+            props.editing ? (
               <button type="button" class={styles.add} onClick={() => props.onAdd()}>
                 <PlusGlyph />
                 <span>Add app</span>
               </button>
-            </li>
-          </Show>
-        </ol>
+            ) : undefined
+          }
+        >
+          {(w, size) => (
+            <>
+              <div class={styles.surface}>
+                <Dynamic
+                  component={partOf(w.kind).Tile}
+                  widget={w}
+                  size={size()}
+                  status={props.status?.(w.id)}
+                  editing={props.editing}
+                />
+                <Show when={props.editing}>
+                  <button
+                    type="button"
+                    class={styles.change}
+                    aria-label={`Change ${title(w)}`}
+                    aria-describedby="board-keys"
+                    onClick={() => props.onChange(w)}
+                  />
+                </Show>
+              </div>
+              <Show when={props.editing}>
+                <button
+                  type="button"
+                  class={styles.remove}
+                  data-sortable-ignore
+                  aria-label={`Remove ${title(w)}`}
+                  onClick={() => props.onRemove(w)}
+                >
+                  <MinusGlyph />
+                </button>
+              </Show>
+            </>
+          )}
+        </SortableGrid>
+        <p id="board-keys" class="sr-only">
+          Drag to move, pull the corner to resize, or use the arrow keys to move one place.
+        </p>
       </div>
     </Show>
   );

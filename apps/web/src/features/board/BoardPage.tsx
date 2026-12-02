@@ -100,6 +100,9 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             }}
             onChange={(widget) => open({ kind: 'change', widget })}
             onRemove={remove}
+            onMove={(id, to) => state.move(id, to).catch((err) => failed(messageOf(err)))}
+            onResize={(id, size) => state.resize(id, size).catch((err) => failed(messageOf(err)))}
+            onLongPress={() => setEditing(true)}
           />
         </Loading>
       </main>
