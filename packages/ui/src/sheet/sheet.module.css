@@ -1,3 +1,10 @@
+/* The keyboard as keyboard.ts measures it, in place of ui-sdk's own reading, which some iOS browsers
+   throw off. It moves the phone sheet's host and the centred dialog alike. */
+[data-slot="dialog-viewport"]:has(> .sheet),
+.sheet {
+  --keyboard-inset: var(--keyboard-overlap, 0px) !important;
+}
+
 .backdrop {
   position: fixed;
   inset: 0;

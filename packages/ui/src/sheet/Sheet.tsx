@@ -7,8 +7,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Show } from 'solid-js';
+import { createEffect, Show } from 'solid-js';
 import { CloseGlyph } from '../glyphs/glyphs.tsx';
+import { followKeyboard } from './keyboard.ts';
 import styles from './sheet.module.css';
 
 export type SheetProps = {
@@ -26,6 +27,11 @@ export type SheetProps = {
  * Its fields follow it in one by one.
  */
 export function Sheet(props: SheetProps) {
+  createEffect(
+    () => props.open,
+    (open) => (open ? followKeyboard() : undefined),
+  );
+
   return (
     <Dialog open={props.open} onOpenChange={(open) => props.onOpenChange(open)} presentation="auto">
       <DialogBackdrop class={styles.backdrop} />
