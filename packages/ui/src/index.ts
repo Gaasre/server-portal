@@ -25,5 +25,6 @@ export {
 } from './menu/Menu.tsx';
 export { Segmented, type SegmentedOption } from './segmented/Segmented.tsx';
 export { Sheet, SheetFoot, type SheetProps } from './sheet/Sheet.tsx';
+export { type GridSize, SortableGrid, type SortableGridProps } from './sortable/SortableGrid.tsx';
 export { Switch } from './switch/Switch.tsx';
 export { Toast, type ToastProps } from './toast/Toast.tsx';

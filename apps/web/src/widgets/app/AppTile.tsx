@@ -24,7 +24,7 @@ export function AppTile(props: TileProps<'app'>) {
   return (
     <div
       class={styles.tile}
-      data-size={props.widget.size}
+      data-size={props.size}
       data-links={links().length}
       data-status={status()}
       data-editing={props.editing ? '' : undefined}

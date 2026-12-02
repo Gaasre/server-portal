@@ -1,6 +1,6 @@
-import { findByText, queryByRole } from '@testing-library/dom';
+import { findByRole, findByText, fireEvent, getByRole, queryByRole, waitFor } from '@testing-library/dom';
 import { describe, expect, test } from 'vitest';
-import { renderBoard } from './render.tsx';
+import { jellyfin, renderBoard, sonarr } from './render.tsx';
 
 describe('board', () => {
   test('a member sees the tiles but no Edit button', async () => {
@@ -15,5 +15,18 @@ describe('board', () => {
     const link = document.querySelector('a[data-open="home"]');
     expect(link?.getAttribute('href')).toBe('http://nas.local:8096');
     expect(link?.getAttribute('target')).toBe('_blank');
+  });
+
+  test('in edit mode an arrow key moves the focused tile one place', async () => {
+    const moves: unknown[] = [];
+    renderBoard('admin', [jellyfin, sonarr], {
+      widgets: { move: async (input: unknown) => moves.push(input) },
+    });
+    await findByText(document.body, 'Jellyfin');
+    getByRole(document.body, 'button', { name: /Edit/ }).click();
+    const change = await findByRole(document.body, 'button', { name: 'Change Jellyfin' });
+    change.focus();
+    fireEvent.keyDown(change, { key: 'ArrowRight' });
+    await waitFor(() => expect(moves).toEqual([{ id: 'w1', to: 1 }]));
   });
 });

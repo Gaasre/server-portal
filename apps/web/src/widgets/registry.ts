@@ -1,4 +1,4 @@
-import type { Widget, WidgetKind } from '@server-portal/contract';
+import type { Size, Widget, WidgetKind } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { appWidget } from './app/index.ts';
 
@@ -8,6 +8,8 @@ export type SettingsOf<K extends WidgetKind> = WidgetOf<K>['settings'];
 
 export type TileProps<K extends WidgetKind> = {
   widget: WidgetOf<K>;
+  /** The size to draw, which runs ahead of the saved one while the tile is being resized. */
+  size: Size;
   /** Left out while the widget has no status, or before the first check. */
   status?: Status;
   /** In edit mode a tile is moved and changed, not opened. */
