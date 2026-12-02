@@ -1,0 +1,23 @@
+{
+  "name": "server-portal",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter '@server-portal/server' --filter '@server-portal/web' dev",
+    "build": "bun run --filter '@server-portal/web' build && bun run --filter '@server-portal/server' build",
+    "check": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --build",
+    "test": "bun run --filter '@server-portal/server' test && bun run --filter '@server-portal/web' test",
+    "hooks": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "typescript": "7.0.2"
+  }
+}

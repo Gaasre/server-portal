@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../.types/server",
+    "types": ["bun"]
+  },
+  "include": ["src", "test", "*.ts", "package.json"],
+  "references": [{ "path": "../../packages/contract" }]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@server-portal/server",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "DATA_DIR=../../.data bun --watch src/main.ts",
+    "build": "bun build src/main.ts src/healthcheck.ts --target=bun --outdir=dist --minify",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@orpc/server": "1.17.3",
+    "@server-portal/contract": "workspace:*",
+    "hono": "4.13.23",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@orpc/client": "1.17.3",
+    "@orpc/contract": "1.17.3",
+    "@types/bun": "1.4.5"
+  }
+}
