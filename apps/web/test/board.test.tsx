@@ -1,6 +1,6 @@
-import { findByText, queryByRole } from '@testing-library/dom';
+import { findByRole, findByText, queryByRole } from '@testing-library/dom';
 import { describe, expect, test } from 'vitest';
-import { renderBoard } from './render.tsx';
+import { jellyfin, renderBoard } from './render.tsx';
 
 describe('board', () => {
   test('a member sees the tiles but no Edit button', async () => {
@@ -15,5 +15,10 @@ describe('board', () => {
     const link = document.querySelector('a[data-open="home"]');
     expect(link?.getAttribute('href')).toBe('http://nas.local:8096');
     expect(link?.getAttribute('target')).toBe('_blank');
+  });
+
+  test('a tile shows the status the server reports', async () => {
+    renderBoard('member', [jellyfin], [{ id: jellyfin.id, status: 'down', checkedAt: Date.now() }]);
+    expect(await findByRole(document.body, 'img', { name: 'Not answering' })).toBeTruthy();
   });
 });
