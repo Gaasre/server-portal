@@ -1,0 +1,150 @@
+.lg {
+  display: block;
+  overflow: visible;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.lg :is(rect, circle, g) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.a,
+.b {
+  fill: currentColor;
+}
+
+.dot,
+.ring {
+  fill: var(--up);
+}
+
+.a {
+  transform-origin: center bottom;
+}
+
+.b,
+.c {
+  transition: transform var(--dur-glide) var(--ease-lift);
+}
+
+.ring {
+  opacity: 0;
+}
+
+/* At rest the light breathes, once every five seconds. */
+.dot {
+  animation: breathe 5s var(--ease-inout) 1.6s infinite;
+}
+
+/* Arriving: the tall tile grows, the small one drops in, the light comes on with one ring. */
+.play .a {
+  animation: grow 560ms var(--ease) backwards;
+}
+
+.play .b {
+  animation: pop 480ms var(--ease-lift) 170ms backwards;
+}
+
+.play .dot {
+  animation:
+    on 420ms var(--ease-lift) 430ms backwards,
+    breathe 5s var(--ease-inout) 1.6s infinite;
+}
+
+.play .ring {
+  animation: ring 900ms var(--ease) 560ms;
+}
+
+/* Pointed at: the small tile and the light trade places, the tile passing in front. */
+:global([data-logo-hover]):is(:hover, :focus-visible) .b {
+  transform: translateY(10px);
+}
+
+:global([data-logo-hover]):is(:hover, :focus-visible) .c {
+  transform: translateY(-10px);
+}
+
+:global([data-logo-hover]):active .lg {
+  transform: scale(0.94);
+}
+
+/* Waiting: they keep trading places. */
+.busy .b {
+  animation: trade-b 2.6s var(--ease-inout) infinite;
+}
+
+.busy .c {
+  animation: trade-c 2.6s var(--ease-inout) infinite;
+}
+
+.busy .dot {
+  animation: none;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.66;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.12);
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(-6px) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes on {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes trade-b {
+  0%,
+  14% {
+    transform: none;
+  }
+  46%,
+  64% {
+    transform: translateY(10px);
+  }
+  96%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes trade-c {
+  0%,
+  14% {
+    transform: none;
+  }
+  46%,
+  64% {
+    transform: translateY(-10px);
+  }
+  96%,
+  100% {
+    transform: none;
+  }
+}

@@ -1,0 +1,15 @@
+services:
+  portal:
+    image: ghcr.io/gaasre/server-portal:latest
+    container_name: server-portal
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      # The address you use at home, and the public HTTPS address if you have one.
+      LOCAL_URL: "http://nas.local:8080"
+      PUBLIC_URL: ""
+      # Set to "cloudflare" when the portal is reached through a Cloudflare Tunnel.
+      TRUST_PROXY: ""
