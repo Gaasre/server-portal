@@ -56,7 +56,7 @@ Light is a warm stone, `#ECEEEA`. Dark is a soft green-black, `#131514`, with sm
 
 ![The board in the dark theme](design/board-dark.webp)
 
-All text is set in Geist (SIL Open Font License), served from the image like every other asset. Sizes run 12, 13, 14, 15, 22 and 30px in weights 400, 500 and 600. Addresses use tabular figures.
+All text is set in Geist (SIL Open Font License), served from the image like every other asset. Sizes run 12, 13, 14, 15, 22 and 30px in weights 400, 500 and 600. On a touch screen, text fields use 16px, the smallest size iOS types into without zooming the page. Addresses use tabular figures.
 
 ## Motion
 
@@ -73,7 +73,7 @@ What moves:
 - **The page arrives.** The header drops in, tiles rise one after another, then the status dots come on in a row.
 - **A tile.** Under the pointer it brightens and its icon lifts a little. In its pill, a thumb grows toward the half you point at and slides when you cross over; the door of the house redraws and the globe turns once.
 - **Edit mode.** Edit turns into Done with a tick that draws itself, the search fades into a hint, and the minus badges pop in one after another.
-- **Dialogs and messages.** A dialog rises and its fields follow one by one. A message that changes fades to the new one.
+- **Dialogs and messages.** A dialog rises and its fields follow one by one. On a phone it is a sheet on the bottom edge that stays above the keyboard and scrolls inside when its fields need more room. A message that changes fades to the new one.
 - **Status.** When an app changes state, a ring spreads once from its dot. A dot that is down repeats it slowly.
 - **Theme.** Light and dark cross-fade.
 
