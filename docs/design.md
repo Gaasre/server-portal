@@ -44,7 +44,7 @@ On a desktop the name is on the left, search in the middle, and the account butt
 
 Typing anywhere starts a search. Tiles that stop matching fade out where they stand and the rest close up. The first match gets a ring, and the half of its pill that Enter opens is lifted: the home link, or the internet link while Shift is held.
 
-![The board on a phone, light and dark](design/phone.webp)
+![The board on a phone, in the dark theme](design/phone.webp)
 
 ## Edit mode
 
