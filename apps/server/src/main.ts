@@ -19,7 +19,7 @@ const dbPath = join(config.dataDir, 'portal.db');
 const db = openDb(dbPath);
 runMigrations(db, { dir: join(root, 'drizzle'), backupPath: `${dbPath}.bak-${pkg.version}`, log });
 
-const { app } = createApp({
+const { app, background } = createApp({
   config,
   log,
   version: pkg.version,
@@ -29,10 +29,12 @@ const { app } = createApp({
 });
 
 const server = Bun.serve({ port: config.port, fetch: app.fetch });
+const stopBackground = background.start();
 log.info('Server Portal is running', { port: server.port, version: pkg.version });
 
 const stop = () => {
   log.info('Stopping');
+  stopBackground();
   server.stop();
   db.$client.close();
   process.exit(0);

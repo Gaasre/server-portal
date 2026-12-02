@@ -11,18 +11,15 @@
 .thumb {
   position: absolute;
   z-index: -1;
-  top: var(--segmented-control-indicator-top);
-  left: var(--segmented-control-indicator-left);
+  top: 0;
+  left: 0;
   width: var(--segmented-control-indicator-width);
   height: var(--segmented-control-indicator-height);
+  transform: translate(var(--segmented-control-indicator-left), var(--segmented-control-indicator-top));
   border-radius: 9px;
   background: var(--thumb);
   box-shadow: var(--shadow-thumb);
-  transition:
-    left var(--dur-base) var(--ease),
-    top var(--dur-base) var(--ease),
-    width var(--dur-base) var(--ease),
-    height var(--dur-base) var(--ease);
+  transition: transform var(--dur-base) var(--ease);
 }
 
 .thumb:not([data-visible]) {

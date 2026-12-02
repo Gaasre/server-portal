@@ -19,7 +19,12 @@ export function App() {
 
   return (
     <SessionContext value={{ state, reload }}>
-      <Errored fallback={(_err, reset) => <Unreachable retry={reset} />}>
+      <Errored
+        fallback={(err, reset) => {
+          console.error(err());
+          return <Unreachable retry={reset} />;
+        }}
+      >
         <Loading>
           <Switch>
             <Match when={state().kind === 'setup'}>

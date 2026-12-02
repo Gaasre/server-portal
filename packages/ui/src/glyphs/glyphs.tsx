@@ -77,3 +77,24 @@ export const ChevronGlyph = (props: GlyphProps & { back?: boolean }) => (
     <path d={props.back ? 'm14.5 6-6 6 6 6' : 'm9.5 6 6 6-6 6'} />
   </Svg>
 );
+
+const SIZE_RECTS = {
+  small: { x: 7.5, y: 7.5, w: 9, h: 9 },
+  wide: { x: 2, y: 7.5, w: 20, h: 9 },
+  tall: { x: 7.5, y: 2, w: 9, h: 20 },
+  large: { x: 2, y: 2, w: 20, h: 20 },
+};
+
+/** A tile's size drawn as its shape: a square, a wide or tall bar, or a big square. */
+export const SizeGlyph = (props: GlyphProps & { size: keyof typeof SIZE_RECTS }) => (
+  <svg class={[styles.glyph, props.class]} viewBox="0 0 24 24" aria-hidden="true">
+    <rect
+      x={SIZE_RECTS[props.size].x}
+      y={SIZE_RECTS[props.size].y}
+      width={SIZE_RECTS[props.size].w}
+      height={SIZE_RECTS[props.size].h}
+      rx="2.5"
+      fill="currentColor"
+    />
+  </svg>
+);

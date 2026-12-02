@@ -1,0 +1,91 @@
+import { AppSettings } from '@server-portal/contract';
+import { Switch, TextField } from '@server-portal/ui';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import type { FormProps } from '../registry.ts';
+import styles from './app.module.css';
+
+/** An address typed without its scheme, like nas.local:8096, means plain http. */
+const withScheme = (value: string) => {
+  const v = value.trim();
+  if (!v) return undefined;
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `http://${v}`;
+};
+
+/** Name, home link, internet link, a description and, once added, whether to check it is up. */
+export function AppForm(props: FormProps<'app'>) {
+  const [name, setName] = createSignal(() => props.initial?.name ?? '');
+  const [home, setHome] = createSignal(() => props.initial?.homeUrl ?? '');
+  const [internet, setInternet] = createSignal(() => props.initial?.internetUrl ?? '');
+  const [description, setDescription] = createSignal(() => props.initial?.description ?? '');
+  const [statusCheck, setStatusCheck] = createSignal(() => props.initial?.statusCheck ?? true);
+
+  const parsed = createMemo(() =>
+    AppSettings.safeParse({
+      name: name(),
+      homeUrl: withScheme(home()),
+      internetUrl: withScheme(internet()),
+      description: description().trim() || undefined,
+      statusCheck: statusCheck(),
+    }),
+  );
+
+  const errors = createMemo(() => {
+    const out: Record<string, string> = {};
+    const p = parsed();
+    if (!props.showErrors || p.success) return out;
+    for (const issue of p.error.issues) out[String(issue.path[0])] ??= issue.message;
+    return out;
+  });
+
+  createEffect(
+    () => parsed(),
+    (p) => {
+      props.onChange(p.success ? p.data : undefined);
+    },
+  );
+
+  return (
+    <>
+      <TextField
+        label="Name"
+        value={name()}
+        onValue={setName}
+        error={errors().name}
+        placeholder="Jellyfin"
+        autofocus={!props.initial}
+      />
+      <TextField
+        label="Home link"
+        type="url"
+        inputmode="url"
+        value={home()}
+        onValue={setHome}
+        error={errors().homeUrl}
+        placeholder="http://nas.local:8096"
+      />
+      <TextField
+        label="Internet link"
+        type="url"
+        inputmode="url"
+        value={internet()}
+        onValue={setInternet}
+        error={errors().internetUrl}
+        placeholder="https://jellyfin.example.com"
+      />
+      <TextField
+        label="Description"
+        aside="optional"
+        value={description()}
+        onValue={setDescription}
+        error={errors().description}
+      />
+      <Show when={props.initial}>
+        <div class={styles.formRow}>
+          <Switch checked={statusCheck()} onChange={setStatusCheck}>
+            Check that it is up
+          </Switch>
+        </div>
+      </Show>
+    </>
+  );
+}

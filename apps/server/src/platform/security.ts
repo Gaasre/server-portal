@@ -43,9 +43,14 @@ export function allowedHosts(config: Config): MiddlewareHandler {
   };
 }
 
-/** True when the browser reached the portal over HTTPS, directly or through Cloudflare. */
+/**
+ * True when the browser reached the portal over HTTPS: directly, on the host of an https PUBLIC_URL
+ * (any proxy in front keeps the Host header), or through Cloudflare.
+ */
 export function isHttps(req: Request, config: Config): boolean {
-  if (new URL(req.url).protocol === 'https:') return true;
+  const url = new URL(req.url);
+  if (url.protocol === 'https:') return true;
+  if (config.publicUrl?.startsWith('https:') && new URL(config.publicUrl).host === url.host) return true;
   if (config.trustProxy !== 'cloudflare') return false;
   const visitor = req.headers.get('cf-visitor');
   if (visitor?.includes('"https"')) return true;

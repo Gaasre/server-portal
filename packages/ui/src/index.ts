@@ -9,6 +9,7 @@ export {
   MinusGlyph,
   PlusGlyph,
   SearchGlyph,
+  SizeGlyph,
 } from './glyphs/glyphs.tsx';
 export { Logo, type LogoProps } from './logo/Logo.tsx';
 export {
@@ -25,3 +26,4 @@ export {
 export { Segmented, type SegmentedOption } from './segmented/Segmented.tsx';
 export { Sheet, SheetFoot, type SheetProps } from './sheet/Sheet.tsx';
 export { Switch } from './switch/Switch.tsx';
+export { Toast, type ToastProps } from './toast/Toast.tsx';
