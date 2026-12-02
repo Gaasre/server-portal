@@ -7,7 +7,7 @@
 
 A small, self-hosted start page for a home server. Every app on the server gets a tile with its home link and its internet link, a status dot and its icon, so the whole household can open any of them in one tap, at home or away.
 
-![The board](docs/design/board-light.webp)
+![The board](docs/design/board-dark.webp)
 
 - One board for the household, arranged like a phone's home screen
 - Both links on every tile: you pick home or internet each time
@@ -32,18 +32,20 @@ services:
       LOCAL_URL: "http://nas.local:8080"
 ```
 
-Run `docker compose up -d`, open the portal and create the admin account on the setup screen. The `data` folder must be writable by user 1000.
+Next to it, make a `data` folder owned by user 1000 (`mkdir data && sudo chown 1000:1000 data`), run `docker compose up -d`, open `http://nas.local:8080` and create the admin account on the setup screen.
+
+[docs/install.md](docs/install.md) has the rest: TrueNAS SCALE, reaching the portal from anywhere through Cloudflare Tunnel, updating, backups and troubleshooting.
 
 | Setting       | Default | Meaning                                                                  |
 | ------------- | ------- | ------------------------------------------------------------------------ |
 | `PUBLIC_URL`  | empty   | The portal's public HTTPS address, such as `https://portal.example.com` |
 | `LOCAL_URL`   | empty   | The portal's home address, such as `http://nas.local:8080`              |
-| `TRUST_PROXY` | empty   | `cloudflare` when the portal is reached through Cloudflare Tunnel       |
+| `TRUST_PROXY` | empty   | `cloudflare` behind Cloudflare Tunnel, to read visitors' addresses      |
 | `LOG_LEVEL`   | `info`  | How much the server logs: `debug`, `info`, `warn` or `error`            |
 | `PORT`        | `8080`  | The port inside the container                                            |
 | `DATA_DIR`    | `/data` | Where the data folder is mounted                                         |
 
-Updating is a pull and a restart; the database is upgraded on start, after a copy of it is kept beside it.
+Updating is a pull and a restart: `docker compose pull && docker compose up -d`. The database is upgraded on start, after a copy of it is kept beside it.
 
 ## Development
 

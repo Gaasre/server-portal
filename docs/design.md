@@ -7,7 +7,7 @@
 
 Server Portal's look is called Pebble: soft glass tiles on a plain stone-coloured page, each with a faint tint of its own app icon. The brief was three words: simple, calm, sophisticated. This page records what the design decides and why, so new screens and later widgets match the board. The values are in [tokens.css](../packages/ui/src/tokens.css). The product scope is in [product.md](product.md) and the build in [architecture.md](architecture.md).
 
-![The board in the light theme](design/board-light.webp)
+![The board in the dark theme](design/board-dark.webp)
 
 ## What it decides
 
@@ -44,7 +44,7 @@ On a desktop the name is on the left, search in the middle, and the account butt
 
 Typing anywhere starts a search. Tiles that stop matching fade out where they stand and the rest close up. The first match gets a ring, and the half of its pill that Enter opens is lifted: the home link, or the internet link while Shift is held.
 
-![The board on a phone, light and dark](design/phone.webp)
+![The board on a phone, in the dark theme](design/phone.webp)
 
 ## Edit mode
 
