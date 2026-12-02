@@ -6,6 +6,8 @@ import { createAuth } from './modules/auth/auth.ts';
 import { guards } from './modules/auth/middleware.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { createAccounts } from './modules/auth/service.ts';
+import { boardRouter } from './modules/board/router.ts';
+import { createBoard } from './modules/board/service.ts';
 import { meRouter } from './modules/me/router.ts';
 import { membersRouter } from './modules/members/router.ts';
 import { setupRouter } from './modules/setup/router.ts';
@@ -35,12 +37,14 @@ export function createApp(deps: Deps) {
   const auth = createAuth({ db, secret: deps.secret });
   const accounts = createAccounts(auth, db);
   const guard = guards(accounts);
+  const board = createBoard(db);
 
   const router = os.router({
     system: systemRouter(deps.version),
     setup: setupRouter(accounts),
     me: meRouter(accounts, guard),
     members: membersRouter(accounts, guard),
+    ...boardRouter(board, guard),
   });
 
   const rpc = new RPCHandler(router, {
@@ -79,5 +83,15 @@ export function createApp(deps: Deps) {
   const web = createWebFiles(deps.webDir);
   app.get('*', (c) => web(new URL(c.req.url).pathname));
 
-  return { app, accounts };
+  /** Work that runs beside the requests. `main.ts` starts it; tests call the parts by hand. */
+  const background = {
+    start() {
+      const sweep = () => board.sweep();
+      sweep();
+      const timer = setInterval(sweep, 60 * 60 * 1000);
+      return () => clearInterval(timer);
+    },
+  };
+
+  return { app, accounts, board, background };
 }

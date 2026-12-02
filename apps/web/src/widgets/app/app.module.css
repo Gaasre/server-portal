@@ -1,0 +1,360 @@
+/* An app tile fills the surface the board gives it. Every size shows a little more. */
+.tile {
+  --icon: 42px;
+  --icon-radius: var(--radius-icon);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: var(--tile-pad);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "icon status" ". ." "meta meta" "links links";
+}
+
+.tile[data-links="1"]:not([data-editing]) {
+  cursor: pointer;
+}
+
+.icon {
+  grid-area: icon;
+  width: var(--icon);
+  height: var(--icon);
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  border-radius: var(--icon-radius);
+  background: var(--icon-plate);
+  box-shadow: var(--shadow-plate);
+  color: var(--on-plate);
+  font-size: calc(var(--icon) * 0.44);
+  font-weight: var(--weight-name);
+  line-height: 1;
+  transition: transform var(--dur-base) var(--ease-lift);
+}
+
+.status {
+  grid-area: status;
+  justify-self: end;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px;
+}
+
+.statusText {
+  display: none;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--unknown);
+  background: currentColor;
+  transition:
+    color var(--dur-glide) var(--ease),
+    background var(--dur-glide) var(--ease),
+    box-shadow var(--dur-glide) var(--ease);
+}
+
+[data-status="up"] .dot {
+  color: var(--up);
+}
+
+/* Down is a ring, so it never depends on colour alone. */
+[data-status="down"] .dot {
+  color: var(--down);
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px currentColor;
+}
+
+.meta {
+  grid-area: meta;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-name);
+  font-weight: var(--weight-name);
+  letter-spacing: var(--tracking-name);
+  line-height: var(--leading-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  display: none;
+  margin-top: 2px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The two links: one quiet pill with no line in it. A thumb grows toward the half you point at. */
+.links {
+  grid-area: links;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  height: 36px;
+  margin-top: 10px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.links::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
+  opacity: 0;
+  transform: translateX(50%) scale(0.7);
+  transition:
+    transform var(--dur-base) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+[data-links="1"] .links::before {
+  width: calc(100% - 6px);
+  transform: scale(0.9);
+}
+
+.link {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.link svg {
+  width: 16px;
+  height: 16px;
+}
+
+.link:focus-visible {
+  outline-offset: 1px;
+}
+
+.label {
+  display: none;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.host {
+  display: none;
+  min-width: 0;
+  font-family: var(--font-data);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+[data-links="1"] .label {
+  display: inline;
+}
+
+.tile:not([data-editing]) .links:has(.link[data-open="home"]:is(:active, :focus-visible))::before {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.tile:not([data-editing]) .links:has(.link[data-open="internet"]:is(:active, :focus-visible))::before {
+  opacity: 1;
+  transform: translateX(100%) scale(1);
+}
+
+.tile:not([data-editing])[data-links="1"] .links:has(.link:is(:active, :focus-visible))::before {
+  opacity: 1;
+  transform: none;
+}
+
+.tile:not([data-editing]) .link:is(:active, :focus-visible) {
+  color: var(--text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:not([data-editing]):hover .icon {
+    transform: translateY(-1px) scale(1.045);
+  }
+
+  .tile:not([data-editing]) .links:has(.link[data-open="home"]:hover)::before {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  .tile:not([data-editing]) .links:has(.link[data-open="internet"]:hover)::before {
+    opacity: 1;
+    transform: translateX(100%) scale(1);
+  }
+
+  .tile:not([data-editing])[data-links="1"] .links:has(.link:hover)::before,
+  .tile:not([data-editing])[data-links="1"]:hover .links::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tile:not([data-editing]) .link:hover,
+  .tile:not([data-editing])[data-links="1"]:hover .link {
+    color: var(--text);
+  }
+
+  .tile:not([data-editing]) .link:hover .host {
+    color: inherit;
+  }
+}
+
+/* In edit mode a tile is moved and changed, so its links rest. */
+.tile[data-editing] .links {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* Wide: icon, name and description in a row, and the links spelled out. */
+.tile[data-size="wide"] {
+  --icon: 46px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon meta status" ". . ." "links links links";
+  column-gap: 12px;
+}
+
+.tile[data-size="wide"] .meta {
+  align-self: center;
+}
+
+.tile[data-size="wide"] .description {
+  display: block;
+  white-space: nowrap;
+}
+
+.tile[data-size="wide"] .label {
+  display: inline;
+}
+
+/* Tall: room for the description over a few lines. */
+.tile[data-size="tall"] {
+  --icon: 48px;
+  --icon-radius: 14px;
+}
+
+.tile[data-size="tall"] .description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin-top: 4px;
+}
+
+.tile[data-size="tall"] .links {
+  margin-top: 14px;
+}
+
+/* Large: the status in words and both addresses under their labels. */
+.tile[data-size="large"] {
+  --icon: 64px;
+  --icon-radius: 19px;
+  padding: calc(var(--tile-pad) + 4px);
+}
+
+.tile[data-size="large"] .name {
+  font-size: var(--text-title);
+  letter-spacing: var(--tracking-title);
+}
+
+.tile[data-size="large"] .description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 4px;
+  font-size: var(--text-body);
+}
+
+.tile[data-size="large"] .statusText {
+  display: inline;
+}
+
+.tile[data-size="large"] .links {
+  height: 60px;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: 20px;
+}
+
+.tile[data-size="large"] .links::before {
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 16px;
+}
+
+.tile[data-size="large"][data-links="1"] .links::before {
+  width: calc(100% - 8px);
+}
+
+.tile[data-size="large"] .link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "glyph label" "host host";
+  align-content: center;
+  align-items: center;
+  justify-items: start;
+  column-gap: 7px;
+  row-gap: 4px;
+  padding: 0 14px;
+  border-radius: 16px;
+  text-align: start;
+}
+
+.tile[data-size="large"] .link svg {
+  grid-area: glyph;
+  width: 15px;
+  height: 15px;
+}
+
+.tile[data-size="large"] .label {
+  display: block;
+  grid-area: label;
+  color: var(--text);
+}
+
+.tile[data-size="large"] .host {
+  display: block;
+  grid-area: host;
+  max-width: 100%;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+}

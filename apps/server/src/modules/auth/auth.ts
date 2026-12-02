@@ -26,7 +26,8 @@ export function createAuth(opts: { db: Db; secret: string }) {
     session: { expiresIn: 30 * DAY, updateAge: DAY },
     rateLimit: {
       enabled: true,
-      storage: 'memory',
+      // Each server keeps its own counts, so one test's sign-ins never count against another's.
+      customStorage: memoryLimiter(),
       window: 60,
       max: 100,
       customRules: { '/sign-in/email': { window: 60, max: 10 } },
@@ -44,3 +45,24 @@ export function createAuth(opts: { db: Db; secret: string }) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+/** Sign-in attempts per address, counted in memory over a rolling window. */
+function memoryLimiter() {
+  const hits = new Map<string, { start: number; count: number }>();
+  return {
+    async consume(key: string, rule: { window: number; max: number }) {
+      const now = Date.now();
+      const span = rule.window * 1000;
+      const hit = hits.get(key);
+      if (!hit || now - hit.start >= span) {
+        if (hits.size > 10_000) for (const [k, h] of hits) if (now - h.start >= span) hits.delete(k);
+        hits.set(key, { start: now, count: 1 });
+        return { allowed: true, retryAfter: null };
+      }
+      if (hit.count >= rule.max)
+        return { allowed: false, retryAfter: Math.ceil((hit.start + span - now) / 1000) };
+      hit.count++;
+      return { allowed: true, retryAfter: null };
+    },
+  };
+}

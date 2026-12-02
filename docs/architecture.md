@@ -181,7 +181,7 @@ Better Auth owns passwords and sessions; our code owns the household rules. Ever
 - **Members.** The admin creates them, sets new passwords, stops or allows their sign-in (Better Auth's ban, which also ends their sessions) and removes them. Everyone changes their own password with the current one. Public sign-up is off and no endpoint changes roles.
 - **Sessions** live in the database for 30 days and are renewed once a day while in use. The cookie is HttpOnly and SameSite=Lax, and Secure when the request came over HTTPS.
 - **Sign-ins** are limited to ten a minute per client IP. Behind Cloudflare, the client IP and HTTPS come from Cloudflare's headers, trusted only when `TRUST_PROXY=cloudflare`.
-- **Two addresses.** The portal answers on its public HTTPS address (`PUBLIC_URL`) and its plain-HTTP home address (`LOCAL_URL`). When either is set, `/api` and `/rpc` refuse any other host with 421, except `localhost`, which keeps DNS rebinding out.
+- **Two addresses.** The portal answers on its public HTTPS address (`PUBLIC_URL`) and its plain-HTTP home address (`LOCAL_URL`). When either is set, `/api` and `/rpc` refuse any other host with 421, except `localhost`, which keeps DNS rebinding out. A request that arrives on the host of an `https` `PUBLIC_URL` counts as HTTPS, so any proxy in front that keeps the Host header works without further settings.
 - **Requests.** Every oRPC call carries oRPC's CSRF header, which a cross-site form cannot send. Every response carries a strict own-origin CSP and `frame-ancestors 'none'`.
 - **Links** accept only `http:` and `https:`, and open in a new tab with `noopener noreferrer`, so the apps never learn the portal's address.
 - **Outgoing calls** are only the status checks and the catalog, which is one fixed host.
