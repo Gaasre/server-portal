@@ -3,6 +3,8 @@ import type { Component } from 'solid-js';
 import { appWidget } from './app/index.ts';
 
 export type { Status };
+/** The two ways to reach an app: on the home network or over the internet. */
+export type Which = 'home' | 'internet';
 export type WidgetOf<K extends WidgetKind> = Extract<Widget, { kind: K }>;
 export type SettingsOf<K extends WidgetKind> = WidgetOf<K>['settings'];
 
@@ -14,6 +16,8 @@ export type TileProps<K extends WidgetKind> = {
   status?: Status;
   /** In edit mode a tile is moved and changed, not opened. */
   editing: boolean;
+  /** On the first search match: the link that Enter opens. */
+  aim?: Which;
 };
 
 export type FormProps<K extends WidgetKind> = {
@@ -31,6 +35,10 @@ export type WidgetPart<K extends WidgetKind> = {
   adding: { title: string; button: string };
   /** What to call one widget of this kind, as in "Jellyfin removed". */
   title: (settings: SettingsOf<K>) => string;
+  /** The words search matches, such as the name and the description. */
+  words: (settings: SettingsOf<K>) => string;
+  /** The links Enter can open from search. */
+  links: (settings: SettingsOf<K>) => { [W in Which]?: string };
   Tile: Component<TileProps<K>>;
   SettingsForm: Component<FormProps<K>>;
 };

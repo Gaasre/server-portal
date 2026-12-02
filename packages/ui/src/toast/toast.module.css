@@ -2,7 +2,8 @@
   position: fixed;
   z-index: 70;
   left: 50%;
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  /* A page can lift messages clear of something docked at the bottom. */
+  bottom: calc(22px + var(--toast-lift, 0px) + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
   gap: 14px;

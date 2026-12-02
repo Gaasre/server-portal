@@ -29,6 +29,7 @@ export function AppTile(props: TileProps<'app'>) {
       data-links={links().length}
       data-status={status()}
       data-editing={props.editing ? '' : undefined}
+      data-aim={props.aim}
       onClick={(e) => {
         if (props.editing || links().length !== 1 || (e.target as Element).closest('a')) return;
         e.currentTarget.querySelector('a')?.click();

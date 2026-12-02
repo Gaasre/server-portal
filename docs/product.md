@@ -61,7 +61,7 @@ Only the admin edits, and it should feel like rearranging apps on a phone's home
 
 ## Quick launch
 
-Start typing anywhere on the board, or press /, to filter the tiles by name and description. Enter opens the first match's home link and Shift+Enter opens its internet link. A hint under the search box says so. Phones get a search field, and you tap the link you want on a filtered tile.
+Start typing anywhere on the board, or press /, to filter the tiles by name and description. Enter opens the first match's home link and Shift+Enter opens its internet link, and the first match shows which one Enter will open. Phones get a search field, and you tap the link you want on a filtered tile.
 
 ## Widgets
 

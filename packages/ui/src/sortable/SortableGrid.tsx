@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, flush, onSettled, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { calm, glide, ms, overlay } from './glide.ts';
 import styles from './sortable.module.css';
 
 export type GridSize = 'small' | 'wide' | 'tall' | 'large';
@@ -16,8 +17,11 @@ export type SortableGridProps<T> = {
   onResize: (id: string, size: GridSize) => void;
   /** A long press on a touch screen outside edit mode. Edit mode should start; the item lifts at once. */
   onLongPress?: () => void;
+  /** Items left out stay in their place in the order but are hidden, as while searching. */
+  shown?: (item: T) => boolean;
   label: string;
   class?: string;
+  gridRef?: (el: HTMLOListElement) => void;
   /** Shown after the items, such as an Add tile. It is not sortable. */
   after?: JSX.Element;
   /** Draws an item at the size it shows, which changes live while its corner is pulled. */
@@ -66,10 +70,6 @@ type Resize = {
   size: GridSize;
 };
 
-const token = (name: string, fallback: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * A grid of square cells that sorts like a phone's home screen. Press and drag an item to move it
  * while the others glide out of its way, pull its corner to snap it to one of four sizes, or use
@@ -96,33 +96,8 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
   let press: Press | undefined;
   let drag: Drag | undefined;
   let resize: Resize | undefined;
-  let layer: HTMLElement | undefined;
   let frame = 0;
   let swallowClick = false;
-
-  /** Moves things, then lets every item glide from where it was to where it now is. */
-  function glide(change: () => void) {
-    if (!grid || calm()) {
-      change();
-      flush();
-      return;
-    }
-    const before = new Map<Element, DOMRect>();
-    for (const el of grid.children) before.set(el, el.getBoundingClientRect());
-    change();
-    flush();
-    const duration = Number.parseFloat(token('--dur-glide', '420ms'));
-    const easing = token('--ease', 'ease');
-    for (const el of grid.children) {
-      const a = before.get(el);
-      if (!a || el === drag?.el) continue;
-      const b = el.getBoundingClientRect();
-      const dx = a.left - b.left;
-      const dy = a.top - b.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration, easing });
-    }
-  }
 
   const moved = (list: string[], id: string, to: number) => {
     const next = list.filter((x) => x !== id);
@@ -132,13 +107,6 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
 
   const itemOf = (target: EventTarget | null) =>
     (target instanceof Element ? target.closest<HTMLElement>('[data-sortable-id]') : null) ?? undefined;
-
-  function overlay() {
-    layer ??= document.body.appendChild(
-      Object.assign(document.createElement('div'), { className: styles.layer }),
-    );
-    return layer;
-  }
 
   function settle() {
     swallowClick = true;
@@ -251,7 +219,7 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
       : list.indexOf((target as HTMLElement).dataset.sortableId as string);
     if (to < 0) return;
     const id = drag.id;
-    glide(() => setPreview(moved(list, id, to)));
+    glide(grid, () => setPreview(moved(list, id, to)), drag.el);
     drag.last = target;
     drag.cool = now + SWAP_COOLDOWN_MS;
   }
@@ -294,7 +262,7 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
     const r = d.el.getBoundingClientRect();
     d.ghost.classList.add(styles.dropping);
     d.ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
-    setTimeout(done, Number.parseFloat(token('--dur-base', '240ms')));
+    setTimeout(done, ms('--dur-base', 240));
   }
 
   function startResize(e: PointerEvent, el: HTMLElement, id: string) {
@@ -341,7 +309,7 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
     const down = snap(h);
     const size: GridSize = across === 2 ? (down === 2 ? 'large' : 'wide') : down === 2 ? 'tall' : 'small';
     const current = sizing()?.size ?? z.size;
-    if (size !== current) glide(() => setSizing({ id: z.id, size }));
+    if (size !== current) glide(grid, () => setSizing({ id: z.id, size }));
   }
 
   function endResize() {
@@ -373,7 +341,7 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
     if (to < 0 || to >= list.length) return;
     e.preventDefault();
     const focused = document.activeElement as HTMLElement | null;
-    glide(() => setPreview(moved(list, id, to)));
+    glide(grid, () => setPreview(moved(list, id, to)));
     if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
     setPreview(undefined);
     props.onMove(id, to);
@@ -405,14 +373,16 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       cancelAnimationFrame(frame);
-      layer?.remove();
     };
   });
 
   return (
     <>
       <ol
-        ref={grid}
+        ref={(el) => {
+          grid = el;
+          props.gridRef?.(el);
+        }}
         class={[styles.grid, props.class]}
         aria-label={props.label}
         onPointerDown={onPointerDown}
@@ -425,6 +395,7 @@ export function SortableGrid<T>(props: SortableGridProps<T>) {
               class={styles.item}
               data-sortable-id={props.idOf(item)}
               data-size={sizeShown(item)}
+              hidden={props.shown ? !props.shown(item) : undefined}
               style={{ '--i': i() }}
             >
               {props.children(item, () => sizeShown(item))}

@@ -288,6 +288,28 @@
   }
 }
 
+/* On the first search match, the half of the pill that Enter opens is lifted. */
+.tile[data-aim="home"] .links::before {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.tile[data-aim="internet"] .links::before {
+  opacity: 1;
+  transform: translateX(100%) scale(1);
+}
+
+.tile[data-links="1"][data-aim] .links::before {
+  opacity: 1;
+  transform: none;
+}
+
+.tile[data-aim="home"] .link[data-open="home"],
+.tile[data-aim="internet"] .link[data-open="internet"],
+.tile[data-links="1"][data-aim] .link {
+  color: var(--text);
+}
+
 /* In edit mode a tile is moved and changed, so its links rest. */
 .tile[data-editing] .links {
   pointer-events: none;
