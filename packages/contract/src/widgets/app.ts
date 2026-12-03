@@ -60,4 +60,5 @@ export type AppSettings = z.infer<typeof AppSettings>;
 export const appKind = {
   settings: AppSettings,
   sizes: ['small', 'wide', 'tall', 'large'],
+  start: 'small',
 } as const;

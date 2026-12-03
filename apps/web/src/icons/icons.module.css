@@ -33,6 +33,15 @@
   line-height: 1;
 }
 
+.glyph {
+  padding: 0;
+}
+
+.glyph svg {
+  width: 48%;
+  height: 48%;
+}
+
 .busy img {
   opacity: 0.55;
 }

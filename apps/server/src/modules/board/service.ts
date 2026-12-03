@@ -73,7 +73,7 @@ export function createBoard(db: Db, hooks: { onSaved?: (widget: Widget) => void 
         .values({
           id: Bun.randomUUIDv7(),
           kind: input.kind,
-          size: 'small',
+          size: kinds[input.kind].start,
           position: (last?.position ?? -1) + 1,
           settings: input.settings,
           createdAt: now,

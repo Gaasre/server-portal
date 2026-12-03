@@ -104,9 +104,9 @@ A widget kind is three small parts, one per layer, joined by a typed registry. A
 
 | Part     | Lives in                                   | Holds                                                                                                                                                                         |
 | -------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contract | `packages/contract/src/widgets/<kind>.ts`  | The Zod schema of its settings and the sizes it allows. The contract's widget type is a union keyed on `kind`, so `widgets.create` and `widgets.update` check settings per kind. |
-| Server   | `apps/server/src/widgets/<kind>/`          | What the server does for it. The app tile only names the link its status check uses.                                                                                          |
-| Web      | `apps/web/src/widgets/<kind>/`             | Its `Tile`, drawn at each allowed size, and its `SettingsForm`                                                                                                                |
+| Contract | `packages/contract/src/widgets/<kind>.ts`  | The Zod schema of its settings, the sizes it allows and the one it starts at. The contract's widget type is a union keyed on `kind`, so `widgets.create` and `widgets.update` check settings per kind. |
+| Server   | `apps/server/src/widgets/<kind>/`          | What the server does for it: the link its status check uses, and the live job that fills its tile.                                                                            |
+| Web      | `apps/web/src/widgets/<kind>/`             | Its `Tile`, drawn at each allowed size, its `SettingsForm`, and how the + tile offers it                                                                                      |
 
 The registries are typed against the contract's list of kinds, so a kind missing from either one fails the type check.
 
@@ -194,7 +194,7 @@ The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `imm
 
 Each open board holds one stream, `live.watch`, and the server pushes it only what changed. The stream is an oRPC event iterator, which oRPC sends as server-sent events over the same `/rpc` handler, so it needs no new route, protocol or dependency.
 
-The `live` module's hub keeps one job per connected tile. There is only one board, so a tile has one size and one view, and every open board shares its job.
+The `live` module's hub keeps one job per connected tile and per Coming up tile. There is only one board, so a tile has one size and one view, and every open board shares its job.
 
 1. A stream opens. The hub marks the board's connected tiles as watched, sends what it already holds for each, and runs any job whose data is older than its interval.
 2. A job is due. Its loader asks the client for what the tile's size shows, and the hub hashes the answer with `Bun.hash`. Only a changed hash is pushed, to every open stream. The integration's refresh rule reads the answer to set the next run: a queue with a download running asks again in 10 s, an empty one in 5 minutes.
@@ -231,7 +231,9 @@ Posters and photos go through the portal by references the server signs, so the 
 
 ### Coming up
 
-`comingUp` is the second widget kind, with the usual three parts. Its settings name the Sonarr and Radarr tiles it reads from, or none for every one on the board. Its server part builds those tiles' clients, merges their calendars and sorts them by date, and the hub runs it like any other job, every 15 minutes. The app kind's server part gets the optional `load` this needs and hands off to its integration; `comingUp` has its own.
+`comingUp` is the second widget kind, with the usual three parts. It has no settings: it reads every Sonarr and Radarr tile connected on the board, and asks each app once, even when two tiles show the same Sonarr. Each kind's server part builds the hub's job for its tiles. The app kind's hands off to its integration; `comingUp`'s asks the Sonarr and Radarr loaders for their Coming up view, merges the answers and sorts them by date, every 15 minutes. When one app does not answer, the other's week still shows.
+
+On the web, both kinds draw their tile in one shell, `widgets/tile`, so Coming up has the plate, name, view label, waiting shapes and old-data look of a connected tile, without links, tint or a status dot. The + tile asks which kind to add; Coming up has nothing to ask, so it is added at once, at Wide, the smallest size that shows the week.
 
 ## Icons
 
@@ -333,8 +335,8 @@ The v1 list, one behavior per test:
 Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
 
 - **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
-- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week; approving a request tells Overseerr, and every tile of it moves on; with nobody watching, Jellyfin's Now playing sends what was added lately; a TrueNAS tile shows the live readings TrueNAS sends; only a Large Immich tile with On this day turned on gets the photo.
-- **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is; the admin approves a pending request from its tile; a Now playing tile with nobody watching shows what was added lately.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week; approving a request tells Overseerr, and every tile of it moves on; with nobody watching, Jellyfin's Now playing sends what was added lately; a TrueNAS tile shows the live readings TrueNAS sends; only a Large Immich tile with On this day turned on gets the photo; Coming up merges the board's Sonarr and Radarr weeks by date.
+- **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is; the admin approves a pending request from its tile; a Now playing tile with nobody watching shows what was added lately; Coming up lays out Sonarr's and Radarr's week by day.
 - **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 
 ## Decision records

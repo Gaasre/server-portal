@@ -61,9 +61,9 @@ export function Board(props: BoardProps) {
           class={props.editing ? styles.editing : undefined}
           after={
             props.editing ? (
-              <button type="button" class={styles.add} onClick={() => props.onAdd()}>
+              <button type="button" class={styles.add} aria-label="Add a tile" onClick={() => props.onAdd()}>
                 <PlusGlyph />
-                <span>Add app</span>
+                <span>Add tile</span>
               </button>
             ) : undefined
           }

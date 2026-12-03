@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import type { Widget } from '@server-portal/contract';
 import { KEEP_REMOVED_MS } from '../src/modules/board/service.ts';
 import { testApp } from './helpers.ts';
 
@@ -7,8 +8,8 @@ const app = (name: string) => ({
   settings: { name, homeUrl: `http://nas.local:${name.length}000`, statusCheck: true },
 });
 
-const names = (board: { widgets: { settings: { name: string } }[] }) =>
-  board.widgets.map((w) => w.settings.name);
+const names = (board: { widgets: Widget[] }) =>
+  board.widgets.map((w) => (w.kind === 'app' ? w.settings.name : 'Coming up'));
 
 describe('board', () => {
   test('a new tile lands at the end, at the small size', async () => {

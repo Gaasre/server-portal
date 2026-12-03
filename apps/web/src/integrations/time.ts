@@ -5,6 +5,7 @@ const HOUR = 60 * MINUTE;
 
 const clockFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+const weekdayLongFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
 /** Midnight at the start of the day `at` falls in. */
@@ -31,6 +32,15 @@ export function dayName(at: number, now: number) {
   const d = dayOf(at, now);
   return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : weekdayFmt.format(at);
 }
+
+/** "Today", "Tomorrow", then "Saturday": a heading over a day's rows. */
+export function dayHead(at: number, now: number) {
+  const d = dayOf(at, now);
+  return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : weekdayLongFmt.format(at);
+}
+
+/** "Thu", whatever day it is. */
+export const weekday = (at: number) => weekdayFmt.format(at);
 
 /** "Today", "Fri", "Sat": short enough for a gutter or a second line. */
 export const dayShort = (at: number, now: number) => (dayOf(at, now) === 0 ? 'Today' : weekdayFmt.format(at));

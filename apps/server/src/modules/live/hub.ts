@@ -1,23 +1,26 @@
 import { ORPCError } from '@orpc/server';
-import type { AppProblem as AppProblemKind, IntegrationId, Size, TileData } from '@server-portal/contract';
-import type { ClientDeps, Detail, IntegrationServerPart, Target } from '../../integrations/part.ts';
+import type { AppProblem as AppProblemKind, IntegrationId, TileData } from '@server-portal/contract';
+import type { ClientDeps, IntegrationServerPart, Loaded, Target } from '../../integrations/part.ts';
 import { AppProblem } from '../../platform/app-http.ts';
 import type { Clock } from '../../platform/clock.ts';
 import type { Logger } from '../../platform/logger.ts';
 
-/** A connected tile as the hub needs it. */
+/** A tile the hub keeps fresh: a connected app tile, or Coming up. */
 export type LiveTarget = {
   id: string;
-  integration: IntegrationId;
+  /** The view its data is for. */
   view: string;
-  size: Size;
-  options: { onThisDay?: boolean };
-} & Target;
+  /** Everything that decides what the job fetches, with no key in it. A new plan starts the job afresh. */
+  plan: string;
+  /** Fetches what the tile's size shows. */
+  load(): Promise<Loaded>;
+  /** For an app tile: its app and where it answers, for its actions and its status. */
+  app?: { integration: IntegrationId } & Target;
+};
 
 /** Tries again after 1, 2 and 5 minutes, then every 10. */
 const BACK_OFF_MS = [60_000, 120_000, 300_000, 600_000];
 const AT_ONCE = 4;
-const DETAIL: Record<Size, Detail> = { small: 'count', wide: 'line', tall: 'list', large: 'full' };
 
 type Job = {
   target: LiveTarget;
@@ -37,20 +40,19 @@ type Job = {
 type Watcher = { push(t: TileData): void };
 
 /**
- * One job per connected tile, run only while at least one board watches, and shared by
- * every board. Each job asks its integration for what the tile's size shows; only a
- * changed answer is sent on. Live data is kept in memory only.
+ * One job per tile with live data, run only while at least one board watches, and shared by
+ * every board. Each job fetches what the tile's size shows; only a changed answer is sent on.
+ * Live data is kept in memory only.
  */
 export function createLive(deps: {
   targets: () => LiveTarget[];
+  /** The integrations and their clients, for actions. */
   parts: Record<IntegrationId, IntegrationServerPart>;
   clients: ClientDeps;
   clock: Clock;
   log: Logger;
-  /** Hears whether each call reached its app, so the status check can skip that tile. */
+  /** Hears whether each app tile's call reached its app, so the status check can skip that tile. */
   report?: (id: string, up: boolean) => void;
-  /** Signs a reference to one of a tile's images. */
-  imageRef: (widgetId: string, source: 'app' | 'tmdb', path: string) => string;
 }) {
   const { clock } = deps;
   const jobs = new Map<string, Job>();
@@ -74,22 +76,15 @@ export function createLive(deps: {
     const now = clock.now();
     const seen = new Set<string>();
     for (const target of deps.targets()) {
-      if (!deps.parts[target.integration].load) continue;
       seen.add(target.id);
-      const key = Bun.hash(target.key).toString();
-      const plan = JSON.stringify([
-        target.integration,
-        target.view,
-        target.size,
-        target.url,
-        key,
-        target.options,
-      ]);
       const job = jobs.get(target.id);
-      if (job?.plan === plan) continue;
+      if (job?.plan === target.plan) {
+        job.target = target;
+        continue;
+      }
       jobs.set(target.id, {
         target,
-        plan,
+        plan: target.plan,
         data: null,
         at: null,
         hash: null,
@@ -103,20 +98,12 @@ export function createLive(deps: {
 
   async function run(id: string, job: Job) {
     const { target } = job;
-    const part = deps.parts[target.integration];
+    const report = (up: boolean) => target.app && deps.report?.(id, up);
     job.running = true;
     running++;
     try {
-      const loaded = await part.load!({
-        deps: deps.clients,
-        target: { url: target.url, key: target.key },
-        view: target.view,
-        detail: DETAIL[target.size],
-        options: target.options,
-        image: (path) => deps.imageRef(id, 'app', path),
-        tmdb: (file) => deps.imageRef(id, 'tmdb', file),
-      });
-      deps.report?.(id, true);
+      const loaded = await target.load();
+      report(true);
       if (jobs.get(id) !== job) return;
       const hash = Bun.hash(JSON.stringify(loaded.data));
       const changed = hash !== job.hash || job.problem !== undefined;
@@ -127,7 +114,7 @@ export function createLive(deps: {
       const problem = err instanceof AppProblem ? err.kind : 'failed';
       if (!(err instanceof AppProblem)) deps.log.error('Live data failed', { widget: id, err });
       // Any reply below 500 means the app is up, even one that refused the key.
-      deps.report?.(id, problem !== 'unreachable' && problem !== 'failed');
+      report(problem !== 'unreachable' && problem !== 'failed');
       if (jobs.get(id) !== job) return;
       job.failures++;
       job.dueAt = clock.now() + BACK_OFF_MS[Math.min(job.failures, BACK_OFF_MS.length) - 1]!;
@@ -223,7 +210,7 @@ export function createLive(deps: {
      * of its tiles on every board shows the result.
      */
     async act(widgetId: string, action: string, input: unknown) {
-      const target = deps.targets().find((t) => t.id === widgetId);
+      const target = deps.targets().find((t) => t.id === widgetId)?.app;
       const run = target && deps.parts[target.integration].actions?.[action];
       if (!target || !run) throw new ORPCError('BAD_REQUEST', { message: 'This tile cannot do that.' });
       const parsed = run.input.safeParse(input);
@@ -238,7 +225,8 @@ export function createLive(deps: {
         });
       }
       for (const job of jobs.values()) {
-        if (job.target.integration !== target.integration || job.target.url !== target.url) continue;
+        const app = job.target.app;
+        if (app?.integration !== target.integration || app.url !== target.url) continue;
         if (job.running) job.again = true;
         else job.dueAt = clock.now();
       }

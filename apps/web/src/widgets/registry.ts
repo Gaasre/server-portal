@@ -1,6 +1,7 @@
 import type { Size, Status, TileData, Widget, WidgetKind } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { appWidget } from './app/index.ts';
+import { comingUpWidget } from './coming-up/index.tsx';
 
 export type { Status };
 /** The two ways to reach an app: on the home network or over the internet. */
@@ -46,8 +47,13 @@ export type FormProps<K extends WidgetKind> = {
 
 /** The web half of a widget kind: how its tile looks and how it is set up. */
 export type WidgetPart<K extends WidgetKind> = {
-  /** The title of the sheet that adds one, and the label of its button. */
-  adding: { title: string; button: string };
+  /** How the + tile offers it: its name, one line on what it is, and the glyph on its plate. */
+  choice: { name: string; text: string; glyph: Component };
+  /**
+   * Added through a sheet with this title and button, or at once with these settings when
+   * there is nothing to ask.
+   */
+  adding: { title: string; button: string } | { settings: SettingsOf<K> };
   /** What to call one widget of this kind, as in "Jellyfin removed". */
   title: (settings: SettingsOf<K>) => string;
   /** The words search matches, such as the name and the description. */
@@ -55,12 +61,16 @@ export type WidgetPart<K extends WidgetKind> = {
   /** The links Enter can open from search. */
   links: (settings: SettingsOf<K>) => { [W in Which]?: string };
   Tile: Component<TileProps<K>>;
-  SettingsForm: Component<FormProps<K>>;
+  /** Left out for a kind with nothing to set but its size. */
+  SettingsForm?: Component<FormProps<K>>;
+  /** The line under the size in its sheet, when it says more than that changes save by themselves. */
+  note?: string;
 };
 
 /** Every kind the board can draw. A kind missing here fails the type check. */
 export const widgetParts: { [K in WidgetKind]: WidgetPart<K> } = {
   app: appWidget,
+  comingUp: comingUpWidget,
 };
 
 /** The part for a widget, typed loosely enough to render any kind. */

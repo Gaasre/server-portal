@@ -36,12 +36,31 @@
   gap: 10px;
 }
 
+/* Wider where the gutter holds a time as well, as in "Today 21:00". */
 .day {
   flex: none;
-  width: 36px;
+  width: var(--day-width, 36px);
   font-size: var(--text-label);
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+/* A heading over a row comes and goes with it, so a day is never left without its rows. */
+.row:has(> .head) {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.head {
+  flex: 0 0 100%;
+  margin-top: 3px;
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.row:first-child > .head {
+  margin-top: 0;
 }
 
 .main {

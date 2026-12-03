@@ -9,7 +9,7 @@ import {
   waitFor,
 } from '@testing-library/dom';
 import { describe, expect, test, vi } from 'vitest';
-import { jellyfin, renderBoard, sonarr } from './render.tsx';
+import { type AppWidget, jellyfin, renderBoard, sonarr } from './render.tsx';
 
 describe('board', () => {
   test('a member sees the tiles but no Edit button', async () => {
@@ -77,7 +77,7 @@ describe('search', () => {
 });
 
 describe('connected tiles', () => {
-  const queue: Widget = {
+  const queue: AppWidget = {
     ...sonarr,
     size: 'wide',
     keySaved: true,
@@ -112,7 +112,7 @@ describe('connected tiles', () => {
   });
 
   test('a Now playing tile with nobody watching shows what was added lately', async () => {
-    const playing: Widget = {
+    const playing: AppWidget = {
       ...sonarr,
       size: 'tall',
       keySaved: true,
@@ -140,7 +140,7 @@ describe('connected tiles', () => {
   });
 
   test('the admin approves a pending request from its tile', async () => {
-    const requests: Widget = {
+    const requests: AppWidget = {
       ...sonarr,
       size: 'tall',
       keySaved: true,
@@ -163,5 +163,33 @@ describe('connected tiles', () => {
       action: 'approve',
       input: { id: 12 },
     });
+  });
+});
+
+describe('Coming up', () => {
+  test("Coming up lays out Sonarr's and Radarr's week by day", async () => {
+    const week: Widget = { id: 'w-week', kind: 'comingUp', size: 'tall', settings: {} };
+    const noon = new Date();
+    noon.setHours(12, 0, 0, 0);
+    const item = { year: null, downloaded: false, poster: null };
+    const items = [
+      { ...item, id: 4, from: 'radarr', title: 'Night Ferry', episode: null, release: 'digital', at: +noon },
+      {
+        ...item,
+        id: 4,
+        from: 'sonarr',
+        title: 'Kestrel',
+        episode: { season: 2, number: 5 },
+        release: null,
+        at: +noon + 24 * 60 * 60_000,
+      },
+    ];
+    renderBoard('member', [week], {
+      live: [{ id: week.id, view: 'week', data: { items, sources: 2 }, at: Date.now() }],
+    });
+    expect(await findByRole(document.body, 'img', { name: /^\w+: 1, \w+: 1, \w+: 0/ })).toBeTruthy();
+    expect(getByText(document.body, 'Movie · Digital')).toBeTruthy();
+    expect(getByText(document.body, 'Tomorrow')).toBeTruthy();
+    expect(getByText(document.body, 'S02 E05 · 12:00')).toBeTruthy();
   });
 });

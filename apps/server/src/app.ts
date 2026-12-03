@@ -3,7 +3,7 @@ import { ResponseHeadersPlugin, SimpleCsrfProtectionHandlerPlugin } from '@orpc/
 import { connectionUrl, type IntegrationId } from '@server-portal/contract';
 import { Hono } from 'hono';
 import type { Config } from './config.ts';
-import type { IntegrationServerPart } from './integrations/part.ts';
+import type { AppTarget, IntegrationServerPart } from './integrations/part.ts';
 import { integrationParts } from './integrations/registry.ts';
 import { createAuth } from './modules/auth/auth.ts';
 import { guards } from './modules/auth/middleware.ts';
@@ -15,7 +15,7 @@ import { createConnections } from './modules/connections/service.ts';
 import { iconsRouter } from './modules/icons/router.ts';
 import { iconRoutes } from './modules/icons/routes.ts';
 import { createIcons } from './modules/icons/service.ts';
-import { createLive, type LiveTarget } from './modules/live/hub.ts';
+import { createLive } from './modules/live/hub.ts';
 import { createImages } from './modules/live/images.ts';
 import { liveRouter } from './modules/live/router.ts';
 import { liveRoutes } from './modules/live/routes.ts';
@@ -35,7 +35,7 @@ import type { Logger } from './platform/logger.ts';
 import { allowedHosts, isHttps, securityHeaders } from './platform/security.ts';
 import { createWebFiles } from './platform/web-files.ts';
 import { os } from './rpc.ts';
-import { statusUrlOf } from './widgets/registry.ts';
+import { liveTargetsOf, statusUrlOf } from './widgets/registry.ts';
 
 export type Deps = {
   config: Config;
@@ -84,10 +84,11 @@ export function createApp(deps: Deps) {
         return url ? [{ id: w.id, url }] : [];
       }),
   });
-  /** Every connected tile that has a key, with where its app answers. */
-  const connected = (): LiveTarget[] => {
+  /** Every connected app tile that has a key, with where its app answers. */
+  const connected = (): AppTarget[] => {
     const keys = connections.keys();
     return board.list().flatMap((w) => {
+      if (w.kind !== 'app') return [];
       const c = w.settings.connection;
       const key = keys.get(w.id);
       const url = connectionUrl(w.settings);
@@ -110,8 +111,7 @@ export function createApp(deps: Deps) {
     clock: deps.clock ?? realClock,
     log,
     report: (id, up) => status.report(id, up),
-    imageRef: images.ref,
-    targets: connected,
+    targets: () => liveTargetsOf(board.list(), { parts, clients, apps: connected(), imageRef: images.ref }),
   });
 
   const router = os.router({
