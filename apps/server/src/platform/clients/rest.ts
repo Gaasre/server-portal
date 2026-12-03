@@ -27,9 +27,19 @@ type CallOptions = {
   own?: boolean;
 };
 
-/** Calls one app's JSON API with its key, parses each reply and turns every failure into a typed problem. */
+/** A failed reply as a typed problem: a refused key, an error at the app, or something else. */
+function problemOf(path: string, status: number, own?: boolean) {
+  if (status === 401 || status === 403) return new AppProblem('refused');
+  if (status >= 500) return new AppProblem('failed', `${path} answered ${status}`);
+  return new AppProblem(own ? 'notThisApp' : 'unexpected', `${path} answered ${status}`);
+}
+
+/**
+ * Calls one app's JSON API with its key, parses each reply and turns every failure into a
+ * typed problem. `call.image(path)` fetches an image the app serves, such as a poster.
+ */
 export function restApi(o: { http: AppHttp; url: string; headers: Record<string, string> }) {
-  return async <S extends z.ZodType>(
+  const call = async <S extends z.ZodType>(
     path: string,
     schema: S,
     opts: CallOptions = {},
@@ -40,13 +50,20 @@ export function restApi(o: { http: AppHttp; url: string; headers: Record<string,
       headers: o.headers,
       body: opts.body,
     });
-    if (status === 401 || status === 403) throw new AppProblem('refused');
-    if (status >= 500) throw new AppProblem('failed', `${path} answered ${status}`);
-    const parsed = status >= 200 && status < 300 ? schema.safeParse(json) : undefined;
-    if (parsed?.success) return parsed.data;
-    const reason = parsed ? `${path} answered in an unknown shape` : `${path} answered ${status}`;
-    throw new AppProblem(opts.own ? 'notThisApp' : 'unexpected', reason);
+    if (status < 200 || status >= 300) throw problemOf(path, status, opts.own);
+    const parsed = schema.safeParse(json);
+    if (parsed.success) return parsed.data;
+    throw new AppProblem(opts.own ? 'notThisApp' : 'unexpected', `${path} answered in an unknown shape`);
   };
+  /** An image at `path`, which may carry its own query, such as `Items/1/Images/Primary?fillWidth=185`. */
+  const image = async (path: string) => {
+    const [bare = '', query] = path.split('?', 2);
+    const url = under(o.url, bare) + (query ? `?${query}` : '');
+    const { status, bytes } = await o.http({ url, headers: o.headers, bytes: true });
+    if (status < 200 || status >= 300 || !bytes) throw problemOf(bare, status);
+    return bytes;
+  };
+  return Object.assign(call, { image });
 }
 
 /** An ISO date and time, as milliseconds since 1970. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TileData } from '@server-portal/contract';
-import type { IntegrationServerPart } from '../src/integrations/part.ts';
+import type { IntegrationServerPart, LoadContext } from '../src/integrations/part.ts';
 import { AppProblem } from '../src/platform/app-http.ts';
 import type { Clock } from '../src/platform/clock.ts';
 import { testApp } from './helpers.ts';
@@ -32,15 +32,16 @@ function handClock() {
 }
 
 /** A portal with a fake Sonarr whose loader answers `answer()` and asks again after a minute. */
-async function portal(answer: () => unknown) {
+async function portal(answer: (ctx: LoadContext) => unknown, more: Partial<IntegrationServerPart> = {}) {
   const hand = handClock();
   let loads = 0;
   const sonarr: IntegrationServerPart = {
     check: async () => 'Sonarr 4.0.11',
-    async load() {
+    async load(ctx) {
       loads++;
-      return { data: answer(), nextMs: 60_000 };
+      return { data: answer(ctx), nextMs: 60_000 };
     },
+    ...more,
   };
   const t = testApp({ deps: { clock: hand.clock, integrations: { sonarr } } });
   const admin = await t.withAdmin();
@@ -119,5 +120,45 @@ describe('live data', () => {
     const member = await p.t.withMember(p.admin);
     const act = member.live.act({ widgetId: p.tile.id, action: 'approve', input: { id: 1 } });
     await expect(act).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+describe('images', () => {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
+  /** A board whose Sonarr tile shows one poster, and a way to ask the portal for it. */
+  async function poster() {
+    let fetched = 0;
+    const p = await portal((ctx) => ({ poster: ctx.image('api/v3/mediacover/1/poster-250.jpg') }), {
+      async image() {
+        fetched++;
+        return JPEG;
+      },
+    });
+    const board = await watch(p.admin);
+    await board.close();
+    const ref = (board.got[0]!.data as { poster: string }).poster;
+    const cookie = await p.t.sessionCookie('alex@example.com', 'admin-password');
+    const get = (path: string) => p.t.app.request(`http://localhost${path}`, { headers: { cookie } });
+    return { ref, get, fetched: () => fetched };
+  }
+
+  test('a poster is fetched from the app once, then served from the cache', async () => {
+    const img = await poster();
+    const first = await img.get(img.ref);
+    expect(first.headers.get('content-type')).toBe('image/jpeg');
+    expect(first.headers.get('content-security-policy')).toBe('sandbox');
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(JPEG);
+    expect((await img.get(img.ref)).status).toBe(200);
+    expect(img.fetched()).toBe(1);
+  });
+
+  test('a reference changed by hand is refused', async () => {
+    const img = await poster();
+    const [payload, mac] = img.ref.split('/').at(-1)!.split('.');
+    const [id] = JSON.parse(Buffer.from(payload!, 'base64url').toString());
+    const forged = Buffer.from(JSON.stringify([id, 'app', 'api/v3/system/status'])).toString('base64url');
+    expect((await img.get(`/api/live/images/${forged}.${mac}`)).status).toBe(404);
+    expect(img.fetched()).toBe(0);
   });
 });

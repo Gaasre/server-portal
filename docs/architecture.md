@@ -332,7 +332,7 @@ The v1 list, one behavior per test:
 Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
 
 - **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
-- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; a forged image reference gets a 404.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404.
 - **Web:** each integration's view draws at all four sizes from fake data.
 - **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 

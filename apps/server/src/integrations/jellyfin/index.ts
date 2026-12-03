@@ -6,4 +6,5 @@ export const jellyfin: IntegrationServerPart = {
     const about = await createJellyfinClient({ http, ...t }).about();
     return `Jellyfin ${short(about.version)}${about.server ? ` on ${about.server}` : ''}`;
   },
+  image: ({ http }, t, path) => createJellyfinClient({ http, ...t }).image(path),
 };

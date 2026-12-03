@@ -21,10 +21,15 @@ export type AppRequest = {
   headers?: Record<string, string>;
   /** Sent as JSON. */
   body?: unknown;
+  /** Reads the reply as bytes, for an image, instead of as JSON. */
+  bytes?: boolean;
 };
 
-/** The reply's status, and its body parsed as JSON, or undefined when it was empty or not JSON. */
-export type AppReply = { status: number; json: unknown };
+/**
+ * The reply's status, and its body parsed as JSON, or undefined when it was empty or not
+ * JSON. Asked for bytes, the body comes as `bytes` instead.
+ */
+export type AppReply = { status: number; json: unknown; bytes?: Uint8Array };
 
 /** Sends one request to an app. Throws an `unreachable` problem when nothing answers in time. */
 export type AppHttp = (req: AppRequest) => Promise<AppReply>;
@@ -42,7 +47,7 @@ export function createAppHttp({ timeoutMs = 10_000, maxBytes = 2 * 1024 * 1024 }
       res = await fetch(req.url, {
         method: req.method ?? 'GET',
         headers: {
-          accept: 'application/json',
+          accept: req.bytes ? 'image/*' : 'application/json',
           ...(req.body === undefined ? {} : { 'content-type': 'application/json' }),
           ...req.headers,
         },
@@ -54,16 +59,18 @@ export function createAppHttp({ timeoutMs = 10_000, maxBytes = 2 * 1024 * 1024 }
     } catch {
       throw new AppProblem('unreachable');
     }
-    return { status: res.status, json: parse(await readText(res, maxBytes)) };
+    const body = await readBody(res, maxBytes);
+    if (req.bytes) return { status: res.status, json: undefined, bytes: body };
+    return { status: res.status, json: parse(Buffer.from(body).toString('utf8')) };
   };
 }
 
-async function readText(res: Response, maxBytes: number) {
+async function readBody(res: Response, maxBytes: number) {
   if (Number(res.headers.get('content-length')) > maxBytes) {
     await res.body?.cancel();
     throw new AppProblem('unexpected', 'reply too large');
   }
-  if (!res.body) return '';
+  if (!res.body) return new Uint8Array();
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -83,7 +90,7 @@ async function readText(res: Response, maxBytes: number) {
     }
     chunks.push(part.value);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return new Uint8Array(Buffer.concat(chunks));
 }
 
 function parse(text: string): unknown {

@@ -1,9 +1,9 @@
 import { ORPCError } from '@orpc/server';
 import { ICON_MAX_BYTES, IconId } from '@server-portal/contract';
-import { type Context, Hono, type MiddlewareHandler } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { Config } from '../../config.ts';
-import { isHttps } from '../../platform/security.ts';
+import { httpGuard, refuse } from '../auth/http.ts';
 import type { Accounts } from '../auth/service.ts';
 import type { Icons } from './service.ts';
 
@@ -17,21 +17,8 @@ const image = (type: string, cache: string) => ({
   'cache-control': cache,
 });
 
-const refuse = (c: Context, status: 401 | 403 | 404 | 413 | 415 | 502 | 503, message: string) =>
-  c.json({ message }, status);
-
 export function iconRoutes(icons: Icons, accounts: Accounts, config: Config) {
-  /** Lets through a signed-in account, or only the admin. Renewed session cookies go out with the answer. */
-  const signedIn =
-    (adminOnly = false): MiddlewareHandler =>
-    async (c, next) => {
-      const renewed = new Headers();
-      const account = await accounts.fromHeaders(c.req.raw.headers, renewed, isHttps(c.req.raw, config));
-      if (!account) return refuse(c, 401, 'You are signed out. Sign in again.');
-      if (adminOnly && account.role !== 'admin') return refuse(c, 403, 'Only the admin can do that.');
-      await next();
-      for (const cookie of renewed.getSetCookie()) c.res.headers.append('set-cookie', cookie);
-    };
+  const signedIn = httpGuard(accounts, config);
 
   const app = new Hono();
 

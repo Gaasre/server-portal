@@ -18,6 +18,10 @@ export type LoadContext = {
   view: string;
   detail: Detail;
   options: { onThisDay?: boolean };
+  /** The portal's address for an image the app serves at `path`, signed so the browser can only ask for this one. */
+  image(path: string): string;
+  /** The portal's address for a TMDB poster, such as `/abc.jpg`, fetched at 185 px. */
+  tmdb(file: string): string;
 };
 
 /** A view's data, and how long until it should be fetched again, which the answer decides. */
@@ -36,6 +40,8 @@ export type IntegrationServerPart = {
   /** Fetches what a tile shows. Left out until the integration's views are built. */
   load?(ctx: LoadContext): Promise<Loaded>;
   actions?: Record<string, Action>;
+  /** Fetches an image the app serves, with the tile's key, for the image cache. */
+  image?(deps: ClientDeps, target: Target, path: string): Promise<Uint8Array>;
 };
 
 /** A version without its build number: "v4.0.11.2680" becomes "4.0.11". */

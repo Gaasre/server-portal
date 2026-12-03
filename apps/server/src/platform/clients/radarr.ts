@@ -41,6 +41,7 @@ export function createRadarrClient(o: ClientOptions) {
   return {
     about,
     queueCount,
+    image: call.image,
 
     /** Monitored movies with a release between two moments. */
     async calendar(from: Date, to: Date) {

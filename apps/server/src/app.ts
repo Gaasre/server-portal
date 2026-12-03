@@ -15,8 +15,10 @@ import { createConnections } from './modules/connections/service.ts';
 import { iconsRouter } from './modules/icons/router.ts';
 import { iconRoutes } from './modules/icons/routes.ts';
 import { createIcons } from './modules/icons/service.ts';
-import { createLive } from './modules/live/hub.ts';
+import { createLive, type LiveTarget } from './modules/live/hub.ts';
+import { createImages } from './modules/live/images.ts';
 import { liveRouter } from './modules/live/router.ts';
+import { liveRoutes } from './modules/live/routes.ts';
 import { meRouter } from './modules/me/router.ts';
 import { membersRouter } from './modules/members/router.ts';
 import { setupRouter } from './modules/setup/router.ts';
@@ -82,32 +84,34 @@ export function createApp(deps: Deps) {
         return url ? [{ id: w.id, url }] : [];
       }),
   });
+  /** Every connected tile that has a key, with where its app answers. */
+  const connected = (): LiveTarget[] => {
+    const keys = connections.keys();
+    return board.list().flatMap((w) => {
+      const c = w.settings.connection;
+      const key = keys.get(w.id);
+      const url = connectionUrl(w.settings);
+      if (!c || !key || !url) return [];
+      const options = c.options ?? {};
+      return [{ id: w.id, integration: c.integration, view: c.view, size: w.size, options, url, key }];
+    });
+  };
+  const images = createImages({
+    dataDir: config.dataDir,
+    secret: deps.secret,
+    target: (id) => connected().find((t) => t.id === id),
+    parts,
+    clients,
+    log,
+  });
   const live = createLive({
     parts,
     clients,
     clock: deps.clock ?? realClock,
     log,
     report: (id, up) => status.report(id, up),
-    targets: () => {
-      const keys = connections.keys();
-      return board.list().flatMap((w) => {
-        const c = w.settings.connection;
-        const key = keys.get(w.id);
-        const url = connectionUrl(w.settings);
-        if (!c || !key || !url) return [];
-        return [
-          {
-            id: w.id,
-            integration: c.integration,
-            view: c.view,
-            size: w.size,
-            options: c.options ?? {},
-            url,
-            key,
-          },
-        ];
-      });
-    },
+    imageRef: images.ref,
+    targets: connected,
   });
 
   const router = os.router({
@@ -147,6 +151,7 @@ export function createApp(deps: Deps) {
 
   app.route('/', authRoutes(auth, config));
   app.route('/', iconRoutes(icons, accounts, config));
+  app.route('/', liveRoutes(images, accounts, config));
 
   app.all('/rpc/*', async (c) => {
     const { matched, response } = await rpc.handle(c.req.raw, {
@@ -162,10 +167,11 @@ export function createApp(deps: Deps) {
 
   /** Work that runs beside the requests. `main.ts` starts it; tests call the parts by hand. */
   const background = {
-    /** Deletes widgets removed over an hour ago, then the icons no widget uses. */
+    /** Deletes widgets removed over an hour ago, the icons no widget uses, and the least used images over the cap. */
     sweep(now = Date.now()) {
       board.sweep(now);
       icons.removeUnused(board.iconIds(), now);
+      images.sweep();
     },
     start() {
       const sweep = () => background.sweep();

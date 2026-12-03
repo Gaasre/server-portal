@@ -49,6 +49,8 @@ export function createLive(deps: {
   log: Logger;
   /** Hears whether each call reached its app, so the status check can skip that tile. */
   report?: (id: string, up: boolean) => void;
+  /** Signs a reference to one of a tile's images. */
+  imageRef: (widgetId: string, source: 'app' | 'tmdb', path: string) => string;
 }) {
   const { clock } = deps;
   const jobs = new Map<string, Job>();
@@ -110,6 +112,8 @@ export function createLive(deps: {
         view: target.view,
         detail: DETAIL[target.size],
         options: target.options,
+        image: (path) => deps.imageRef(id, 'app', path),
+        tmdb: (file) => deps.imageRef(id, 'tmdb', file),
       });
       deps.report?.(id, true);
       if (jobs.get(id) !== job) return;

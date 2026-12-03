@@ -6,4 +6,5 @@ export const radarr: IntegrationServerPart = {
     const about = await createRadarrClient({ http, ...t }).about();
     return `Radarr ${short(about.version)}`;
   },
+  image: ({ http }, t, path) => createRadarrClient({ http, ...t }).image(path),
 };

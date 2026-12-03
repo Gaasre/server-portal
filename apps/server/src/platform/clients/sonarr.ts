@@ -40,6 +40,7 @@ export function createSonarrClient(o: ClientOptions) {
   return {
     about,
     queueCount,
+    image: call.image,
 
     /** Monitored episodes airing between two moments, with their series. */
     async calendar(from: Date, to: Date) {
