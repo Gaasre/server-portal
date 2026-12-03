@@ -1,0 +1,95 @@
+/* Tall: the gauge leads, the two counts under it. Large: the counts beside it, set larger. */
+.hero {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  padding-top: 4px;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.hero > ul {
+  width: 100%;
+}
+
+.side {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 26px;
+  padding: 0 6px 4px;
+}
+
+/* Large with "On this day": the photo takes the room, then one line on it. */
+.day {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.photo {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 0 9px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sunken);
+  box-shadow: var(--shadow-plate);
+  animation: appear var(--dur-glide) var(--ease) backwards;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.title,
+.line {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: 17px;
+  color: var(--text);
+}
+
+.title span {
+  margin-inline-start: 6px;
+  font-weight: var(--weight-body);
+  color: var(--text-muted);
+}
+
+.line {
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-state="stale"] .photo {
+  opacity: 0.45;
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
