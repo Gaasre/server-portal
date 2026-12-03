@@ -1,6 +1,7 @@
-import type { IntegrationId } from '@server-portal/contract';
+import type { Connection, IntegrationId } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { radarr, sonarr } from './arr/index.tsx';
+import { immich } from './immich/index.tsx';
 import { jellyfin } from './jellyfin/index.tsx';
 import type { BadgeKind } from './kit/kit.tsx';
 import { overseerr } from './overseerr/index.tsx';
@@ -38,6 +39,8 @@ export type IntegrationWebPart = {
   guess: RegExp;
   /** Where to find the key, said under the key field. */
   keyHint: string;
+  /** The view's options the admin turns on and off, such as Immich's "On this day". */
+  switches?: { option: keyof NonNullable<Connection['options']>; label: string }[];
   // Each view reads its own data shape; the tile hands it what the server sent for that view.
   // biome-ignore lint/suspicious/noExplicitAny: the registry holds views of every shape.
   views: Record<string, ViewPart<any>>;
@@ -52,6 +55,7 @@ export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>
   radarr,
   overseerr,
   jellyfin,
+  immich,
   truenas,
 };
 

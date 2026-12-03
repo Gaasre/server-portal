@@ -1,6 +1,6 @@
 import type { Connection, IntegrationId } from '@server-portal/contract';
-import { Button, CheckGlyph, Segmented, SelectField, TextField } from '@server-portal/ui';
-import { createSignal, Show } from 'solid-js';
+import { Button, CheckGlyph, Segmented, SelectField, Switch, TextField } from '@server-portal/ui';
+import { createSignal, For, Show } from 'solid-js';
 import { messageOf } from '../../errors.ts';
 import { Ring, Tick } from '../../integrations/kit/kit.tsx';
 import { integrationParts } from '../../integrations/registry.ts';
@@ -15,7 +15,7 @@ const APPS = (Object.keys(integrationParts) as IntegrationId[]).map((id) => ({
 
 /**
  * Connects a tile to its app: which app, its API key, what the check on save said, then which
- * view to show. The key is saved with its own button, checked against the app first, and never
+ * view to show and the view's switches. The key is saved with its own button, checked against the app first, and never
  * shown again.
  */
 export function Connect(props: {
@@ -135,6 +135,22 @@ export function Connect(props: {
                   options={Object.entries(p().views).map(([value, v]) => ({ value, label: v.label }))}
                 />
               </div>
+            </Show>
+            <Show when={connectedHere() && props.saved}>
+              {(saved) => (
+                <For each={p().switches ?? []}>
+                  {(s) => (
+                    <Switch
+                      checked={saved().options?.[s.option] ?? false}
+                      onChange={(on) =>
+                        props.onChange({ ...saved(), options: { ...saved().options, [s.option]: on } })
+                      }
+                    >
+                      {s.label}
+                    </Switch>
+                  )}
+                </For>
+              )}
             </Show>
           </>
         )}

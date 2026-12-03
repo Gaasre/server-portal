@@ -247,7 +247,7 @@ export const BadgeRing = (props: { label: string }) => (
   </span>
 );
 
-export type StatGlyph = 'wait' | 'turn' | 'done' | 'cpu' | 'memory' | 'temp' | 'disk';
+export type StatGlyph = 'wait' | 'turn' | 'done' | 'cpu' | 'memory' | 'temp' | 'disk' | 'photo' | 'video';
 
 /**
  * Stat glyphs on the 24 grid with the house's stroke. The part marked `loops` turns while
@@ -290,6 +290,20 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
       <path class={styles.plays} d="M12 9.5v6.6" />
     </>
   ),
+  photo: () => (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3.2" />
+      <circle class={styles.plays} cx="8.8" cy="9.6" r="1.5" />
+      <path d="m4.2 16.6 4.2-3.9a1.6 1.6 0 0 1 2.2 0l5.6 6.3" />
+      <path d="m13.6 15.6 1.4-1.3a1.6 1.6 0 0 1 2.2 0l3.1 2.9" />
+    </>
+  ),
+  video: () => (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3.2" />
+      <path class={styles.plays} d="M10.3 9.3v5.4l4.5-2.7z" />
+    </>
+  ),
   disk: () => (
     <>
       <path d="M3.5 13h17" />
@@ -300,9 +314,12 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
   ),
 };
 
-/** Stats side by side, as a Wide tile shows them, or one to a line, tighter, as a Tall tile does. */
-export const Stats = (props: { children: JSX.Element; stack?: boolean }) => (
-  <ul class={[styles.stats, { [styles.stack]: props.stack }]}>{props.children}</ul>
+/**
+ * Stats side by side, as a Wide tile shows them; one to a line, tighter, as a Tall tile does; or
+ * one to a line with larger numerals, beside a gauge on a Large tile.
+ */
+export const Stats = (props: { children: JSX.Element; stack?: boolean; big?: boolean }) => (
+  <ul class={[styles.stats, { [styles.stack]: props.stack, [styles.big]: props.big }]}>{props.children}</ul>
 );
 
 /** A share drawn as a ring that fills clockwise from the top, and glides when it changes. */
@@ -332,6 +349,23 @@ const Figure = (props: { value: string; unit?: string }) => (
   </span>
 );
 
+/** A stat glyph on the 24 grid, in the house's stroke. */
+const Glyph = (props: { glyph: StatGlyph; moving?: boolean; class?: string }) => (
+  <svg
+    class={[styles.statGlyph, styles[props.glyph], props.class]}
+    data-moving={props.moving ? '' : undefined}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    {STAT_GLYPHS[props.glyph]()}
+  </svg>
+);
+
 /**
  * A figure, never bare: a glyph on a soft disc in the tile's tint, the number, and its word.
  * A share fills the disc's edge. The glyph loops only while `moving`, because only then is
@@ -359,19 +393,7 @@ export function Stat(props: {
         <Show when={props.share != null}>
           <ShareRing share={props.share ?? 0} />
         </Show>
-        <svg
-          class={[styles.statGlyph, styles[props.glyph]]}
-          data-moving={props.moving ? '' : undefined}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          {STAT_GLYPHS[props.glyph]()}
-        </svg>
+        <Glyph glyph={props.glyph} moving={props.moving} />
       </span>
       <span class={styles.figure}>
         <span class={styles.top}>
@@ -390,6 +412,27 @@ export const Dial = (props: { share: number; value: string; unit?: string }) => 
     <ShareRing share={props.share} class={styles.dialRing} />
     <Figure value={props.value} unit={props.unit} />
   </span>
+);
+
+/**
+ * The one share that leads a tile, as a large dial with its figure and word inside: 98px across
+ * on Tall, and 156px with its glyph on Large.
+ */
+export const Gauge = (props: {
+  glyph: StatGlyph;
+  share: number;
+  value: string;
+  unit?: string;
+  word: string;
+}) => (
+  <div class={styles.gauge}>
+    <ShareRing share={props.share} class={styles.gaugeRing} />
+    <p class={styles.gaugeIn}>
+      <Glyph glyph={props.glyph} class={styles.gaugeGlyph} />
+      <Figure value={props.value} unit={props.unit} />
+      <span class={styles.word}>{props.word}</span>
+    </p>
+  </div>
 );
 
 /** A live line of the last readings, from 0 to 1, ending in a dot at the newest. */

@@ -479,7 +479,6 @@
   text-overflow: ellipsis;
 }
 
-/* Stacked, one to a line and a little tighter, for a Tall tile. */
 /* Tall: one figure to a line. A figure that does not fit wraps into a hidden second column, so none shows cut. */
 .stack {
   flex: 1 1 auto;
@@ -562,6 +561,112 @@
 
 .dialRing .track {
   stroke: var(--orb, var(--sunken));
+}
+
+/* Larger numerals, one to a line, beside a gauge on a Large tile. */
+.big {
+  grid-auto-flow: row;
+  align-content: center;
+  gap: 18px;
+}
+
+.big .stat {
+  gap: 13px;
+}
+
+.big .orb {
+  width: 44px;
+  height: 44px;
+}
+
+.big .statGlyph {
+  width: 20px;
+  height: 20px;
+}
+
+.big .value {
+  font-size: var(--text-title);
+  line-height: 26px;
+  letter-spacing: var(--tracking-title);
+}
+
+.big .value b {
+  font-weight: var(--weight-strong);
+}
+
+.big .word {
+  font-size: var(--text-small);
+  line-height: 17px;
+}
+
+/* The share that leads: 98px on Tall, 156px with its glyph on Large. */
+.gauge {
+  --gd: 98px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--gd);
+  height: var(--gd);
+}
+
+.gaugeRing {
+  stroke-width: 3.2;
+}
+
+.gaugeRing .track {
+  stroke: var(--orb, var(--sunken));
+}
+
+.gaugeIn {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.gaugeIn .value {
+  font-size: var(--text-title);
+  line-height: 26px;
+  letter-spacing: var(--tracking-title);
+}
+
+.gaugeIn .value b {
+  font-weight: var(--weight-strong);
+}
+
+.gaugeGlyph {
+  display: none;
+  margin-bottom: 6px;
+  color: var(--mark);
+}
+
+[data-size="large"] .gauge {
+  --gd: 156px;
+}
+
+[data-size="large"] .gaugeRing {
+  stroke-width: 2.4;
+}
+
+[data-size="large"] .gaugeGlyph {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+[data-size="large"] .gaugeIn .value {
+  font-size: var(--text-display);
+  line-height: 34px;
+}
+
+[data-size="large"] .gaugeIn .value i {
+  font-size: var(--text-name);
+}
+
+[data-size="large"] .gaugeIn .word {
+  font-size: var(--text-small);
+  line-height: 18px;
 }
 
 /* A live line that ends in a dot at the newest reading. */
@@ -649,7 +754,7 @@
   animation: none;
 }
 
-[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph, .orb, .mark, .dial svg, .trace) {
+[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph, .orb, .mark, .dial svg, .gauge svg, .trace) {
   opacity: 0.45;
 }
 
@@ -702,6 +807,15 @@
     animation-delay: calc(var(--n, 0) * 70ms + 220ms);
   }
 
+  /* The sun rises, the play button pops. */
+  [data-live]:not([data-editing], [data-state="stale"]):hover .photo .plays {
+    animation: rise var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .video .plays {
+    animation: pop var(--dur-glide) var(--ease-lift) calc(var(--n, 0) * 70ms) backwards;
+  }
+
   [data-live]:not([data-editing], [data-state="stale"]):hover .temp .plays {
     transform-origin: 50% 100%;
     animation: climb var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
@@ -731,6 +845,13 @@
 @keyframes breathe {
   to {
     opacity: 0.45;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
   }
 }
 
