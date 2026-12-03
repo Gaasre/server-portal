@@ -208,11 +208,12 @@ One timer drives the hub: it sleeps until the soonest due job and runs at most f
 | Small | `count`                   | `request/count` only                      |
 | Wide  | `line`                    | `request/count`                           |
 | Tall  | `list`                    | `request?take=4`, plus titles             |
-| Large | `full`                    | `request?take=8`, plus titles and posters |
+| Large | `full`                    | `request?take=6`, plus titles and posters |
 
 - **The browser** opens the stream when the board shows and closes it 10 s after the tab hides. A dropped stream reopens after 2, 5, then 10 s and loses nothing, because every stream starts with the hub's current data. A keep-alive comment goes every 25 s, under Cloudflare's 100 s idle limit. Tiles read their data from one store in the board feature, so a change redraws only that tile.
 - **Board changes.** When the admin connects, resizes or reconnects a tile, the board service tells the hub through a service wired in `createApp`, and the hub drops that job's data and runs it again.
 - **Status.** A job's call doubles as the tile's status check: any reply below 500, a refused key included, counts as up. The status module skips a tile that reported in the last 60 s.
+- **TrueNAS** sends its readings about every 2 s on the socket. Tiles connected to the same TrueNAS with the same key share one subscription; the loader keeps the newest reading, hands it over every 5 s while a board asks, and unsubscribes 20 s after the last ask. Pools, alerts, app updates and uptime are asked for every 2 minutes, and a Small tile asks only for alerts.
 
 ### Actions
 
@@ -332,7 +333,7 @@ The v1 list, one behavior per test:
 Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
 
 - **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
-- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week; approving a request tells Overseerr, and every tile of it moves on; with nobody watching, Jellyfin's Now playing sends what was added lately.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week; approving a request tells Overseerr, and every tile of it moves on; with nobody watching, Jellyfin's Now playing sends what was added lately; a TrueNAS tile shows the live readings TrueNAS sends.
 - **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is; the admin approves a pending request from its tile; a Now playing tile with nobody watching shows what was added lately.
 - **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 

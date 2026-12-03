@@ -1,0 +1,132 @@
+/* Large: the three readings with a live line under each, the pools as dials, then alerts. */
+.server {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.traces {
+  margin-top: 7px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.pools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.pools li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.pool {
+  min-width: 0;
+  display: grid;
+}
+
+.poolName {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-name);
+  line-height: 18px;
+  letter-spacing: var(--tracking-name);
+  color: var(--text);
+}
+
+.poolName b {
+  font-weight: var(--weight-name);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poolName i {
+  margin: 0;
+}
+
+.quiet,
+.foot {
+  font-size: var(--text-label);
+  line-height: 15px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The alerts and the line under them give way first on a short tile. */
+.end {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* An alert that does not fit wraps into a hidden second column, so none shows cut. The empty first
+   item lets even the first alert wrap away. */
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-flow: column wrap;
+  gap: 4px 48px;
+  overflow: hidden;
+  font-size: var(--text-small);
+  line-height: 17px;
+  color: var(--text);
+}
+
+.alerts::before {
+  content: "";
+  width: 100%;
+  margin-bottom: -4px;
+}
+
+.alerts li {
+  flex: none;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.alerts span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot {
+  flex: none;
+  margin: 0;
+}
+
+.foot b {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+.foot i {
+  margin: 0 0.55em;
+  font-style: normal;
+  color: var(--text-faint);
+}

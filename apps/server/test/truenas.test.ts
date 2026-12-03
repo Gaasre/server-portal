@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { AppHttp } from '../src/platform/app-http.ts';
 import { createTrueNasClient, type TrueNasStats } from '../src/platform/clients/truenas.ts';
 import { fakeTrueNas } from './fake-truenas.ts';
+import { testApp, watch } from './helpers.ts';
 
 const KEY = 'test-key';
 const URL_ = 'https://nas.local';
@@ -117,5 +118,43 @@ describe('TrueNAS client', () => {
     expect(nas.state.closed).toBe(0);
     await Bun.sleep(40);
     expect(nas.state.closed).toBe(1);
+  });
+});
+
+describe('TrueNAS tile', () => {
+  test('a TrueNAS tile shows the live readings TrueNAS sends', async () => {
+    const nas = fakeTrueNas({
+      dialect: 'legacy',
+      key: 'key',
+      answers: {
+        'system.info': { version: '24.04.2.3', hostname: 'nas', uptime_seconds: 60 },
+        'alert.list': [],
+      },
+    });
+    const t = testApp({
+      deps: { appHttp: async () => ({ status: 302, json: undefined }), trueNasSocket: nas.socket },
+    });
+    const admin = await t.withAdmin();
+    const tile = await admin.widgets.create({
+      kind: 'app',
+      settings: {
+        name: 'TrueNAS',
+        homeUrl: 'https://nas.local',
+        statusCheck: true,
+        connection: { integration: 'truenas', view: 'server' },
+      },
+      apiKey: 'key',
+    });
+    await admin.widgets.resize({ id: tile.id, size: 'wide' });
+    const board = await watch(admin);
+    await Bun.sleep(20);
+    nas.state.emit({
+      cpu: { average: { usage: 12 }, temperature_celsius: { cpu0: 42, cpu1: 44 } },
+      virtual_memory: { total: 32e9, available: 8e9 },
+      zfs: { arc_size: 16e9 },
+    });
+    await Bun.sleep(20);
+    expect(board.got.at(-1)?.data).toMatchObject({ cpu: 0.12, memory: 0.25, temp: 43 });
+    await board.close();
   });
 });

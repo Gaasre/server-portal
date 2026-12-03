@@ -349,6 +349,12 @@
   animation-name: flip;
 }
 
+/* The bell tilts once, then rests. */
+.bell .moves {
+  transform-origin: 50% 0;
+  animation-name: swing;
+}
+
 /* Three level bars that rise and fall, each a beat after the last. */
 .play .moves {
   transform-origin: 50% 100%;
@@ -393,6 +399,14 @@
   --n: 2;
 }
 
+.stat:nth-child(4) {
+  --n: 3;
+}
+
+.stat:nth-child(5) {
+  --n: 4;
+}
+
 .orb {
   flex: none;
   display: grid;
@@ -416,22 +430,177 @@
   display: grid;
 }
 
-.figure b {
+.top {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.top .mark {
+  margin: 0 0 0 7px;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--text-name);
-  font-weight: var(--weight-name);
   line-height: 18px;
   letter-spacing: var(--tracking-name);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--text);
 }
 
-.figure span {
+.value b {
+  display: inline-block;
+  font-weight: var(--weight-name);
+}
+
+.value i {
+  margin-inline-start: 0.14em;
+  font-style: normal;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+}
+
+/* A number that changes settles in from just below. */
+.settles {
+  animation: settle var(--dur-base) var(--ease);
+}
+
+.word {
   font-size: var(--text-label);
   line-height: 15px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Stacked, one to a line and a little tighter, for a Tall tile. */
+/* Tall: one figure to a line. A figure that does not fit wraps into a hidden second column, so none shows cut. */
+.stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 7px 48px;
+  overflow: hidden;
+}
+
+.stack .stat {
+  flex: none;
+  width: 100%;
+}
+
+.stack .orb {
+  width: 30px;
+  height: 30px;
+}
+
+.stack .statGlyph {
+  width: 15px;
+  height: 15px;
+}
+
+.stack .value {
+  line-height: 16px;
+}
+
+.stack .word {
+  line-height: 14px;
+}
+
+.stack .stat:nth-child(4) {
+  margin-top: 3px;
+}
+
+/* A share fills the edge of its disc clockwise from the top. */
+.orb {
+  position: relative;
+}
+
+.shareRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 2.5;
+  transform: rotate(-90deg);
+}
+
+.track {
+  stroke: none;
+}
+
+.fill {
+  stroke: var(--mark);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p, 0));
+  transition: stroke-dashoffset var(--dur-glide) var(--ease);
+  animation: sweep var(--dur-slow) var(--ease) backwards;
+}
+
+/* A small dial with its figure inside. */
+.dial {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+}
+
+.dialRing {
+  stroke-width: 3.2;
+}
+
+.dialRing .track {
+  stroke: var(--orb, var(--sunken));
+}
+
+/* A live line that ends in a dot at the newest reading. */
+.trace {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 24px;
+  padding-inline-end: 10px;
+}
+
+.trace svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+.trace path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace i {
+  position: absolute;
+  right: 7px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mark) 16%, transparent);
+  transform: translateY(calc(var(--y, 0.5) * 24px));
+  transition: transform var(--dur-slow) var(--ease);
 }
 
 /* Only something happening now loops: a half turn, then rest. */
@@ -480,7 +649,7 @@
   animation: none;
 }
 
-[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph, .orb, .mark) {
+[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph, .orb, .mark, .dial svg, .trace) {
   opacity: 0.45;
 }
 
@@ -514,6 +683,28 @@
 
   [data-live]:not([data-editing], [data-state="stale"]):hover .done .plays {
     animation: draw var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  /* The chip's core pops, the memory's cells and the drive's lights blink in turn, the mercury climbs. */
+  [data-live]:not([data-editing], [data-state="stale"]):hover .cpu .plays {
+    animation: pop var(--dur-glide) var(--ease-lift) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover :is(.memory, .disk) .plays {
+    animation: blink var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover :is(.memory, .disk) .plays:nth-of-type(2) {
+    animation-delay: calc(var(--n, 0) * 70ms + 110ms);
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .memory .plays:nth-of-type(3) {
+    animation-delay: calc(var(--n, 0) * 70ms + 220ms);
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .temp .plays {
+    transform-origin: 50% 100%;
+    animation: climb var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
   }
 }
 
@@ -623,5 +814,41 @@
 @keyframes level {
   to {
     transform: scaleY(0.45);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes sweep {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes blink {
+  40% {
+    opacity: 0.12;
+  }
+}
+
+@keyframes climb {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+
+@keyframes swing {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: rotate(12deg);
   }
 }
