@@ -11,7 +11,7 @@ export class Reply {
 /**
  * An app that never touches the network. It answers each `METHOD /path` (the query left
  * out) with its sample reply, sent as JSON with a 200 unless it is a `Reply`, answers
- * anything else with a 404, and keeps every request it got.
+ * anything else with a 404, and keeps every request it got. A test may change `answers` as it goes.
  */
 export function fakeApp(answers: Record<string, unknown>) {
   const requests: AppRequest[] = [];
@@ -22,5 +22,5 @@ export function fakeApp(answers: Record<string, unknown>) {
     if (answer instanceof Reply) return { status: answer.status, json: answer.json };
     return { status: 200, json: structuredClone(answer) };
   };
-  return { http, requests };
+  return { http, requests, answers };
 }

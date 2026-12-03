@@ -1,0 +1,70 @@
+/* Approve and Decline: two soft round-ended buttons on a pending row. */
+.answer {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.answer button {
+  position: relative;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+/* A larger target than the button shows. */
+.answer button::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.answer .approve,
+.answer[data-small] button {
+  background: var(--sunken);
+}
+
+.approve {
+  color: var(--text);
+}
+
+.answer[data-small] button {
+  width: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.answer[data-small] svg {
+  width: 15px;
+  height: 15px;
+}
+
+.answer button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .answer button:not(:disabled):hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+
+.answer button:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.stage {
+  display: inline-flex;
+  align-items: center;
+}

@@ -110,4 +110,30 @@ describe('connected tiles', () => {
     expect(await findByText(document.body, '12 min ago')).toBeTruthy();
     expect(getByText(document.body, 'Kestrel')).toBeTruthy();
   });
+
+  test('the admin approves a pending request from its tile', async () => {
+    const requests: Widget = {
+      ...sonarr,
+      size: 'tall',
+      keySaved: true,
+      settings: {
+        ...sonarr.settings,
+        name: 'Overseerr',
+        connection: { integration: 'overseerr', view: 'requests' },
+      },
+    };
+    const data = {
+      counts: { pending: 1, processing: 0, available: 0 },
+      items: [{ id: 12, title: 'Night Ferry', type: 'movie', by: 'Sam', stage: 'pending', poster: null }],
+    };
+    const api = renderBoard('admin', [requests], {
+      live: [{ id: requests.id, view: 'requests', data, at: Date.now() }],
+    });
+    fireEvent.click(await findByRole(document.body, 'button', { name: 'Approve Night Ferry' }));
+    expect(api.live.act).toHaveBeenCalledWith({
+      widgetId: requests.id,
+      action: 'approve',
+      input: { id: 12 },
+    });
+  });
 });

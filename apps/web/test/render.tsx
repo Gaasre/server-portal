@@ -1,6 +1,6 @@
 import type { Account, TileData, Widget, WidgetStatus } from '@server-portal/contract';
 import { render } from '@solidjs/web';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { type Api, ApiContext } from '../src/api.ts';
 import { BoardPage } from '../src/features/board/BoardPage.tsx';
 
@@ -30,7 +30,7 @@ async function* stream(tiles: TileData[]) {
   await new Promise(() => {});
 }
 
-/** The board page for an account, over an API that answers with these widgets, statuses and live data, and any other calls given. */
+/** The board page for an account, over an API that answers with these widgets, statuses and live data, and any other calls given. Returns the API, to see what was called. */
 export function renderBoard(
   role: Account['role'],
   widgets: Widget[] = [jellyfin],
@@ -43,7 +43,7 @@ export function renderBoard(
   const api = {
     board: { get: async () => ({ widgets }) },
     status: { list: async () => statuses },
-    live: { watch: async () => stream(live) },
+    live: { watch: async () => stream(live), act: vi.fn(async () => {}) },
     ...calls,
   } as unknown as Api;
   const account: Account = { id: 'a1', name: 'Sam', email: 'sam@example.com', role };
@@ -57,4 +57,5 @@ export function renderBoard(
     ),
     root,
   );
+  return api;
 }

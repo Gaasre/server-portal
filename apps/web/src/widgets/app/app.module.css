@@ -16,6 +16,8 @@
 
 .tile[data-tint] {
   --mark: color-mix(in oklab, var(--tint) 46%, var(--text));
+  /* A stat's disc: the tint at 15% over the control fill. */
+  --orb: color-mix(in oklab, var(--tint) 15%, var(--sunken));
 }
 
 .tile[data-links="1"]:not([data-editing]) {

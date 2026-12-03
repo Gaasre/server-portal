@@ -218,7 +218,10 @@ export function createLive(deps: {
       schedule();
     },
 
-    /** Runs a tile's action with its key, then fetches the tile again so every board sees the result. */
+    /**
+     * Runs a tile's action with its key, then fetches every tile of that app again, so each
+     * of its tiles on every board shows the result.
+     */
     async act(widgetId: string, action: string, input: unknown) {
       const target = deps.targets().find((t) => t.id === widgetId);
       const run = target && deps.parts[target.integration].actions?.[action];
@@ -234,9 +237,11 @@ export function createLive(deps: {
           data: { problem: err.kind },
         });
       }
-      const job = jobs.get(widgetId);
-      if (job?.running) job.again = true;
-      else if (job) job.dueAt = clock.now();
+      for (const job of jobs.values()) {
+        if (job.target.integration !== target.integration || job.target.url !== target.url) continue;
+        if (job.running) job.again = true;
+        else job.dueAt = clock.now();
+      }
       schedule();
     },
 

@@ -16,6 +16,8 @@ export type BoardProps = {
   live?: (id: string) => TileData | undefined;
   /** The time, moved on every minute. */
   now: number;
+  /** Runs a connected tile's action. Given to the admin only. */
+  act?: (widgetId: string, action: string, input: unknown) => Promise<void>;
   onChange: (widget: Widget) => void;
   onRemove: (widget: Widget) => void;
   onMove: (id: string, to: number) => void;
@@ -77,6 +79,7 @@ export function Board(props: BoardProps) {
                   live={props.live?.(w.id)}
                   admin={props.admin}
                   now={props.now}
+                  act={props.act && ((action: string, input: unknown) => props.act!(w.id, action, input))}
                   editing={props.editing}
                   aim={isFirst(w) ? aimOf(w, props.want) : undefined}
                 />

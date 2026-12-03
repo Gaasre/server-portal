@@ -216,7 +216,7 @@ One timer drives the hub: it sleeps until the soonest due job and runs at most f
 
 ### Actions
 
-`live.act({ widgetId, action, input })` is one admin-only procedure for every integration. The contract lists each integration's actions with a Zod schema for their input, and the server runs the action with the tile's client. After an action, the tile's job runs at once and every open board sees the result. The only actions are Overseerr's `approve` and `decline`, each taking a request id.
+`live.act({ widgetId, action, input })` is one admin-only procedure for every integration. The contract lists each integration's actions with a Zod schema for their input, and the server runs the action with the tile's client. After an action, every tile connected to that app is fetched again at once, so each of them on every open board shows the result. The only actions are Overseerr's `approve` and `decline`, each taking a request id.
 
 ### Images
 
@@ -332,8 +332,8 @@ The v1 list, one behavior per test:
 Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
 
 - **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
-- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week.
-- **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week; approving a request tells Overseerr, and every tile of it moves on.
+- **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is; the admin approves a pending request from its tile.
 - **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 
 ## Decision records
