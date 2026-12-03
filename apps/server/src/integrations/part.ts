@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type { AppHttp } from '../platform/app-http.ts';
 import type { TrueNasSocket } from '../platform/clients/truenas-socket.ts';
 
@@ -7,10 +8,34 @@ export type ClientDeps = { http: AppHttp; socket: TrueNasSocket };
 /** Where a connected tile's app answers, and its key. */
 export type Target = { url: string; key: string };
 
+/** How much of a view a tile's size shows: Small a count, Wide a line, Tall a list, Large the full view. */
+export type Detail = 'count' | 'line' | 'list' | 'full';
+
+/** What a loader needs to fetch one tile's view. */
+export type LoadContext = {
+  deps: ClientDeps;
+  target: Target;
+  view: string;
+  detail: Detail;
+  options: { onThisDay?: boolean };
+};
+
+/** A view's data, and how long until it should be fetched again, which the answer decides. */
+export type Loaded = { data: unknown; nextMs: number };
+
+/** One thing the admin can do from a tile, with its input's schema. */
+export type Action = {
+  input: z.ZodType;
+  run(ctx: { deps: ClientDeps; target: Target }, input: unknown): Promise<void>;
+};
+
 /** The server half of an integration: what the server does for one kind of app. */
 export type IntegrationServerPart = {
   /** Asks the app who it is with this key, and says what it found in one line, such as "Sonarr 4.0.11". */
   check(deps: ClientDeps, target: Target): Promise<string>;
+  /** Fetches what a tile shows. Left out until the integration's views are built. */
+  load?(ctx: LoadContext): Promise<Loaded>;
+  actions?: Record<string, Action>;
 };
 
 /** A version without its build number: "v4.0.11.2680" becomes "4.0.11". */
