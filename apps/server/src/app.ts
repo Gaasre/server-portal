@@ -8,6 +8,7 @@ import { authRoutes } from './modules/auth/routes.ts';
 import { createAccounts } from './modules/auth/service.ts';
 import { boardRouter } from './modules/board/router.ts';
 import { createBoard } from './modules/board/service.ts';
+import { createConnections } from './modules/connections/service.ts';
 import { iconsRouter } from './modules/icons/router.ts';
 import { iconRoutes } from './modules/icons/routes.ts';
 import { createIcons } from './modules/icons/service.ts';
@@ -17,6 +18,8 @@ import { setupRouter } from './modules/setup/router.ts';
 import { statusRouter } from './modules/status/router.ts';
 import { createStatus } from './modules/status/service.ts';
 import { systemRouter } from './modules/system/router.ts';
+import { type AppHttp, createAppHttp } from './platform/app-http.ts';
+import { createTrueNasSocket, type TrueNasSocket } from './platform/clients/truenas-socket.ts';
 import type { Db } from './platform/db.ts';
 import { createHttpProbe, type HttpProbe } from './platform/http-probe.ts';
 import type { IconCatalog } from './platform/icon-catalog.ts';
@@ -40,6 +43,9 @@ export type Deps = {
   webDir?: string;
   /** How status checks reach the apps. Tests hand in a fake. */
   probe?: HttpProbe;
+  /** How connected tiles reach their apps, and TrueNAS's socket. Tests hand in fakes. */
+  appHttp?: AppHttp;
+  trueNasSocket?: TrueNasSocket;
 };
 
 /** Builds the whole server from its parts, so tests can swap any of them. */
@@ -50,6 +56,10 @@ export function createApp(deps: Deps) {
   const accounts = createAccounts(auth, db);
   const guard = guards(accounts);
   const board = createBoard(db, { onSaved: (w) => void status.checkOne(w.id) });
+  const connections = createConnections({
+    db,
+    clients: { http: deps.appHttp ?? createAppHttp(), socket: deps.trueNasSocket ?? createTrueNasSocket() },
+  });
   const icons = createIcons({ db, dataDir: config.dataDir, catalog: deps.iconCatalog, log });
   const status = createStatus({
     probe: deps.probe ?? createHttpProbe(),
@@ -66,7 +76,7 @@ export function createApp(deps: Deps) {
     setup: setupRouter(accounts),
     me: meRouter(accounts, guard),
     members: membersRouter(accounts, guard),
-    ...boardRouter(board, guard),
+    ...boardRouter(board, connections, guard),
     icons: iconsRouter(icons, guard),
     status: statusRouter(status, guard),
   });

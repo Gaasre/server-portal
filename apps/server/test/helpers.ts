@@ -9,6 +9,7 @@ import type { ContractRouterClient } from '@orpc/contract';
 import type { Contract } from '@server-portal/contract';
 import { createApp, type Deps } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
+import { AppProblem } from '../src/platform/app-http.ts';
 import { openDb } from '../src/platform/db.ts';
 import { silentLogger } from '../src/platform/logger.ts';
 import { runMigrations } from '../src/platform/migrate.ts';
@@ -38,6 +39,13 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
     iconCatalog,
     // Tests never reach the network: every app answers 200 unless a test says otherwise.
     probe: async () => 200,
+    // Nor does any connected app: they all go unanswered unless a test hands in a fake.
+    appHttp: async () => {
+      throw new AppProblem('unreachable');
+    },
+    trueNasSocket: async () => {
+      throw new Error('No TrueNAS in tests');
+    },
     ...opts.deps,
   });
 
