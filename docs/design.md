@@ -64,7 +64,7 @@ New colour comes only from posters and from the tile's own tint, which the bars,
 - The number is set like a tile's name: 15px, weight 600, tabular figures. Its unit (GB, %, °C) is 12px and quieter. The word is set like the line under a name: 12px, muted, capital first.
 - A share of something (space used, CPU, memory, temperature, a pool) fills the edge of its disc clockwise from the top. Temperature runs from 20 to 90 °C.
 - Where one share leads and there is room, it becomes one dial with the figure inside it: Immich's space used, 98px across on Tall and 156px on Large, with the two counts beside it set at 22px.
-- TrueNAS on Large keeps its three readings as discs, adds a live line under each that ends in a dot at the newest point, and draws each pool as a 54px dial with its percentage inside.
+- TrueNAS on Large keeps its three readings as discs, adds a live line under each that ends in a dot at the newest point, and draws each pool as a 54px dial with its percentage inside. A live line fits its own range, at least 30% of the scale, so a steady reading stays calm. Unhealthy pools come first and the most serious alerts lead; a pool, figure or alert that does not fit whole is left out, like a row. A server with no temperature sensor, such as a virtual machine, shows no Temp.
 - The icons are drawn on a 24 grid with a 1.8 stroke and round ends, like the house and the globe: hourglass, turning arrows, tick, television, film, picture, play, drive, chip, memory and thermometer. The badge icons are the same family on a 12 grid.
 - A count at the end of a row, such as "+6 this week", stays text, because it sits beside a title.
 

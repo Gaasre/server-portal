@@ -4,6 +4,7 @@ import { radarr, sonarr } from './arr/index.tsx';
 import { jellyfin } from './jellyfin/index.tsx';
 import type { BadgeKind } from './kit/kit.tsx';
 import { overseerr } from './overseerr/index.tsx';
+import { truenas } from './truenas/index.tsx';
 
 /** The sizes that show a view. A Small tile shows only its badge. */
 export type ViewSize = 'wide' | 'tall' | 'large';
@@ -51,6 +52,7 @@ export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>
   radarr,
   overseerr,
   jellyfin,
+  truenas,
 };
 
 /** The app a tile most likely is, from its name, for the settings form to preselect. */

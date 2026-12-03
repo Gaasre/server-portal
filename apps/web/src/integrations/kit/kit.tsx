@@ -173,7 +173,7 @@ export const ClockGlyph = () => (
   </svg>
 );
 
-export type BadgeKind = 'today' | 'down' | 'gap' | 'wait' | 'play';
+export type BadgeKind = 'today' | 'down' | 'gap' | 'wait' | 'play' | 'bell';
 
 /** Each badge glyph on a 12 grid. The part marked `moves` loops. */
 const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
@@ -195,6 +195,12 @@ const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
     <g class={styles.moves}>
       <path d="M3 1.5h6M3 10.5h6" />
       <path d="M3.75 1.5c0 2.7 4.5 2.9 4.5 4.5s-4.5 1.8-4.5 4.5M8.25 1.5c0 2.7-4.5 2.9-4.5 4.5s4.5 1.8 4.5 4.5" />
+    </g>
+  ),
+  bell: () => (
+    <g class={styles.moves}>
+      <path d="M6 1.5a3 3 0 0 0-3 3c0 2.5-1.25 3.6-1.25 3.6h8.5S9 7 9 4.5a3 3 0 0 0-3-3z" />
+      <path d="M5 10.4a1.1 1.1 0 0 0 2 0" />
     </g>
   ),
   play: () => (
@@ -241,11 +247,11 @@ export const BadgeRing = (props: { label: string }) => (
   </span>
 );
 
-export type StatGlyph = 'wait' | 'turn' | 'done';
+export type StatGlyph = 'wait' | 'turn' | 'done' | 'cpu' | 'memory' | 'temp' | 'disk';
 
 /**
  * Stat glyphs on the 24 grid with the house's stroke. The part marked `loops` turns while
- * something is happening; the part marked `plays` moves once when the tile is pointed at.
+ * something is happening; the parts marked `plays` move once when the tile is pointed at.
  */
 const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
   wait: () => (
@@ -263,19 +269,96 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
     </g>
   ),
   done: () => <path class={styles.plays} pathLength="1" d="m5.5 12.6 4.3 4.3 8.7-9.6" />,
+  cpu: () => (
+    <>
+      <rect class={styles.plays} x="6.5" y="6.5" width="11" height="11" rx="2.6" />
+      <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" />
+    </>
+  ),
+  memory: () => (
+    <>
+      <rect x="3" y="6.5" width="18" height="9.5" rx="2.4" />
+      <path class={styles.plays} d="M7.5 10v2.5" />
+      <path class={styles.plays} d="M12 10v2.5" />
+      <path class={styles.plays} d="M16.5 10v2.5" />
+      <path d="M6 16v3.2M10 16v3.2M14 16v3.2M18 16v3.2" />
+    </>
+  ),
+  temp: () => (
+    <>
+      <path d="M9.8 14V6.2a2.2 2.2 0 0 1 4.4 0V14a4.2 4.2 0 1 1-4.4 0z" />
+      <path class={styles.plays} d="M12 9.5v6.6" />
+    </>
+  ),
+  disk: () => (
+    <>
+      <path d="M3.5 13h17" />
+      <path d="M6.2 5.9 3.5 13v4.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V13l-2.7-7.1a2 2 0 0 0-1.9-1.4H8.1a2 2 0 0 0-1.9 1.4z" />
+      <path class={styles.plays} d="M7.4 16.3h.01" />
+      <path class={styles.plays} d="M10.8 16.3h.01" />
+    </>
+  ),
 };
 
-/** Stats side by side, as a Wide tile shows them. */
-export const Stats = (props: { children: JSX.Element }) => <ul class={styles.stats}>{props.children}</ul>;
+/** Stats side by side, as a Wide tile shows them, or one to a line, tighter, as a Tall tile does. */
+export const Stats = (props: { children: JSX.Element; stack?: boolean }) => (
+  <ul class={[styles.stats, { [styles.stack]: props.stack }]}>{props.children}</ul>
+);
+
+/** A share drawn as a ring that fills clockwise from the top, and glides when it changes. */
+const ShareRing = (props: { share: number; class?: string }) => (
+  <svg class={[styles.shareRing, props.class]} viewBox="0 0 36 36" aria-hidden="true">
+    <circle class={styles.track} cx="18" cy="18" r="16.75" />
+    <circle
+      class={styles.fill}
+      cx="18"
+      cy="18"
+      r="16.75"
+      pathLength="1"
+      style={{ '--p': String(Math.min(1, Math.max(0, props.share))) }}
+    />
+  </svg>
+);
+
+/** A number that settles in from below when it changes. */
+const Figure = (props: { value: string; unit?: string }) => (
+  <span class={styles.value}>
+    <Show when={props.value} keyed>
+      {(v) => <b class={styles.settles}>{v}</b>}
+    </Show>
+    <Show when={props.unit}>
+      <i>{props.unit}</i>
+    </Show>
+  </span>
+);
 
 /**
  * A figure, never bare: a glyph on a soft disc in the tile's tint, the number, and its word.
- * The glyph loops only while `moving`, because only then is something happening.
+ * A share fills the disc's edge. The glyph loops only while `moving`, because only then is
+ * something happening.
  */
-export function Stat(props: { glyph: StatGlyph; value: number; word: string; moving?: boolean }) {
+export function Stat(props: {
+  glyph: StatGlyph;
+  /** A count, or a name such as a pool's. Null shows a dash until it is known. */
+  value: number | string | null;
+  unit?: string;
+  word: string;
+  share?: number | null;
+  mark?: MarkKind;
+  moving?: boolean;
+}) {
+  const value = () =>
+    props.value === null
+      ? '–'
+      : typeof props.value === 'number'
+        ? props.value.toLocaleString('en')
+        : props.value;
   return (
     <li class={styles.stat}>
       <span class={styles.orb}>
+        <Show when={props.share != null}>
+          <ShareRing share={props.share ?? 0} />
+        </Show>
         <svg
           class={[styles.statGlyph, styles[props.glyph]]}
           data-moving={props.moving ? '' : undefined}
@@ -291,10 +374,56 @@ export function Stat(props: { glyph: StatGlyph; value: number; word: string; mov
         </svg>
       </span>
       <span class={styles.figure}>
-        <b>{props.value.toLocaleString('en')}</b>
-        <span>{props.word}</span>
+        <span class={styles.top}>
+          <Figure value={value()} unit={props.value === null ? undefined : props.unit} />
+          <Show when={props.mark}>{(m) => <Mark kind={m()} />}</Show>
+        </span>
+        <span class={styles.word}>{props.word}</span>
       </span>
     </li>
+  );
+}
+
+/** A small dial with its figure inside, such as how full a pool is. */
+export const Dial = (props: { share: number; value: string; unit?: string }) => (
+  <span class={styles.dial}>
+    <ShareRing share={props.share} class={styles.dialRing} />
+    <Figure value={props.value} unit={props.unit} />
+  </span>
+);
+
+/** A live line of the last readings, from 0 to 1, ending in a dot at the newest. */
+export function Trace(props: { values: number[] }) {
+  const points = () => props.values.slice(-24);
+  /** Fits the line to its own range, at least 30% of the scale, so a steady reading stays a calm line. */
+  const y = (v: number) => {
+    const all = points();
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const at = (v - (lo + hi) / 2) / Math.max(0.3, hi - lo) + 0.5;
+    return 18 - Math.min(1, Math.max(0, at)) * 16;
+  };
+  /** A smooth line: each step bends at its middle, so it never overshoots a reading. */
+  const path = () => {
+    const all = points();
+    const x = (i: number) => (60 * i) / Math.max(1, all.length - 1);
+    return all
+      .map((v, i) => {
+        if (!i) return `M0 ${y(v).toFixed(1)}`;
+        const mid = ((x(i - 1) + x(i)) / 2).toFixed(1);
+        return `C${mid} ${y(all[i - 1] ?? v).toFixed(1)} ${mid} ${y(v).toFixed(1)} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+      })
+      .join('');
+  };
+  return (
+    <span class={styles.trace} style={{ '--y': String(y(points().at(-1) ?? 0) / 20) }}>
+      <Show when={points().length > 1}>
+        <svg viewBox="0 0 60 20" preserveAspectRatio="none" aria-hidden="true">
+          <path d={path()} />
+        </svg>
+        <i />
+      </Show>
+    </span>
   );
 }
 
