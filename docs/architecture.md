@@ -167,18 +167,19 @@ The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `imm
 ### Clients
 
 - **`AppHttp`** wraps `fetch` for every client: a 10 s timeout, self-signed certificates accepted, redirects not followed (a redirect could carry the key to another host), and JSON replies capped at 2 MB. It sits next to `HttpProbe` in `platform/`.
-- **Typed problems.** Every failure becomes one of five: `unreachable` (timeout or no connection), `refused` (401 or 403), `notThisApp` (404 on the app's own status call), `failed` (5xx) and `unexpected` (a reply that does not match the schema). Errors never carry headers, so a key cannot reach the log.
+- **Typed problems.** Every failure becomes one of five: `unreachable` (timeout or no connection), `refused` (401 or 403), `notThisApp` (on the app's own status call, a 404, a redirect, a page that is not JSON, or another app, such as Radarr where Sonarr was expected), `failed` (5xx) and `unexpected` (a reply that does not match the schema). Errors never carry headers, so a key cannot reach the log.
 - **Small replies.** Zod drops every field a view does not use, so a cached answer is a few kilobytes.
-- **TrueNAS** is reached over the WebSocket API its own web UI uses, because only that API streams live stats. It comes in two dialects with the same method names: 24.04 and 24.10 speak the older middleware protocol at `/websocket`, and 25.04 and later speak JSON-RPC 2.0 at `/api/current`. The client tries `/api/current` first and falls back to `/websocket`. REST is skipped, because it cannot stream and goes away in TrueNAS 27. The socket opens only while a TrueNAS tile is watched and closes 30 s after the last watcher leaves. Bun's built-in WebSocket does this, with no new dependency.
+- **Images** are named, not fetched: a client returns the path of the smallest image the app offers, such as Sonarr's 250 px poster, and the image route fetches it.
+- **TrueNAS** is reached over the WebSocket API its own web UI uses, because only that API streams live stats. It comes in two dialects with the same method names: 24.04 and 24.10 speak the older middleware protocol at `/websocket`, and 25.04 and later speak JSON-RPC 2.0 at `/api/current`. The client first sends a plain https request, so an address that does not answer fails at once, then tries `/api/current` and falls back to `/websocket`; an address that answers but takes neither socket is not TrueNAS. REST is skipped, because it cannot stream and goes away in TrueNAS 27. The two dialects also send live readings in different shapes (24.04 and 24.10 send `cpu.average`, per-core temperatures and `virtual_memory`; 25.04 and later send `cpu.cpu` and `memory.physical_memory_*`), and the client turns both into one. The socket opens only while a TrueNAS tile is watched and closes 30 s after the last call or watcher. Bun's built-in WebSocket does this, with no new dependency.
 
 | App                               | Key sent as                             | Calls the views need                                                                                                                                      |
 | --------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sonarr                            | `X-Api-Key`                             | `system/status`, `calendar`, `queue`, `wanted/missing` and poster files, under `/api/v3`                                                                  |
+| Sonarr                            | `X-Api-Key`                             | `system/status`, `calendar`, `queue/status`, `queue`, `wanted/missing` and `mediacover` posters, under `/api/v3`                                          |
 | Radarr                            | `X-Api-Key`                             | The same as Sonarr, for movies                                                                                                                            |
 | Overseerr (and Jellyseerr, Seerr) | `X-Api-Key`                             | `status`, `request/count`, `request`, `movie/:id` and `tv/:id` for titles and posters (kept a day), `request/:id/approve` and `/decline`, under `/api/v1` |
-| Bazarr                            | `X-API-KEY`                             | `system/status`, `badges`, `episodes/wanted` and `movies/wanted`, under `/api`                                                                            |
+| Bazarr                            | `X-API-KEY`                             | `system/status`, `episodes/wanted` and `movies/wanted`, under `/api`, whose totals are the counts (`badges` counts languages, not items)                  |
 | Jellyfin                          | `Authorization: MediaBrowser Token="…"` | `System/Info`, `Sessions`, the latest `Items` and sized `Images/Primary`                                                                                  |
-| Immich                            | `x-api-key`                             | `server/about`, `server/statistics`, `server/storage`, today's `memories` and asset thumbnails, under `/api`                                              |
+| Immich                            | `x-api-key`                             | `server/about`, `server/statistics` (an admin's key), `server/storage`, `memories` for today's date and asset thumbnails, under `/api`                    |
 | TrueNAS                           | `auth.login_with_api_key` on the socket | `system.info`, `pool.query`, `alert.list`, `app.query` for updates (`chart.release.query` on 24.04) and the `reporting.realtime` event                    |
 
 ### Connecting
@@ -371,9 +372,8 @@ The first code pull request adds `docs/adr/` with one record for each decision b
 - That Better Auth and Drizzle's migrator bundle cleanly with `bun build`. If one does not, the fallback is to ship the server's TypeScript with its production `node_modules` on the same distroless image.
 - The image size and idle memory against the product goals, measured on the first release build.
 - That long press to drag feels right next to scrolling on iOS Safari and Android Chrome.
-- TrueNAS: that an API key logs in over 24.04's `/websocket`, and the field names for CPU temperature in `reporting.realtime` on 24.04 and on 25.04 and later.
-- Radarr: `wanted/missing` exists from v5; older versions need a filtered movie list.
-- Jellyfin 10.11: whether the `MediaBrowser Token` header is the only one left on by default.
-- Immich: the `memories` call and the key permissions it needs.
+- TrueNAS: that an API key logs in over 24.04's `/websocket` on a real server. The clients were written from each app's published API and source, and tested against trimmed sample replies.
+- Radarr: `wanted/missing` is in current Radarr; an older Radarr without it answers 404, which shows as `unexpected`.
+- Jellyfin 10.11: whether the `MediaBrowser Token` header is the only one left on by default, and that `Items` with an API key and no user lists every library.
 - That Cloudflare Tunnel passes the live stream through without buffering.
 - Idle memory with all seven apps connected and a TrueNAS socket open.
