@@ -146,7 +146,7 @@ export function AppTile(props: TileProps<'app'>) {
         </Show>
       </div>
       <Show when={props.size !== 'small' && shown()}>
-        <div class={styles.body}>
+        <div class={styles.body} inert={props.editing}>
           <Switch>
             <Match when={shown()?.state === 'loading'}>
               <Waiting lines={WAITING_LINES[props.size as keyof typeof WAITING_LINES]} />
@@ -159,6 +159,7 @@ export function AppTile(props: TileProps<'app'>) {
                   data={d().data}
                   size={props.size as 'wide' | 'tall' | 'large'}
                   now={props.now}
+                  act={props.act}
                 />
               )}
             </Match>

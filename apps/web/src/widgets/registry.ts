@@ -24,6 +24,8 @@ export type TileProps<K extends WidgetKind> = {
   admin: boolean;
   /** The time, moved on every minute, for ages and for what counts as today. */
   now: number;
+  /** Runs one of a connected tile's actions. Given to the admin only. */
+  act?: (action: string, input: unknown) => Promise<void>;
 };
 
 export type FormProps<K extends WidgetKind> = {

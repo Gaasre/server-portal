@@ -281,13 +281,126 @@
   animation-name: step;
 }
 
+.wait .moves {
+  animation-name: flip;
+}
+
+/* Stats: a glyph on a soft disc in the tile's tint, the number, and its word under it. */
+.stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.stat {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat:nth-child(2) {
+  --n: 1;
+}
+
+.stat:nth-child(3) {
+  --n: 2;
+}
+
+.orb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--orb, var(--sunken));
+  color: var(--mark);
+}
+
+.statGlyph {
+  display: block;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.figure {
+  min-width: 0;
+  display: grid;
+}
+
+.figure b {
+  font-size: var(--text-name);
+  font-weight: var(--weight-name);
+  line-height: 18px;
+  letter-spacing: var(--tracking-name);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.figure span {
+  font-size: var(--text-label);
+  line-height: 15px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Only something happening now loops: a half turn, then rest. */
+.loops,
+.plays {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-moving] .loops {
+  animation: turn calc(var(--dur-slow) * 5) var(--ease-inout) infinite;
+}
+
+.done .plays {
+  stroke-dasharray: 1;
+}
+
+/* Where something stands: a ring waits, a dot moves on, a green dot is done. */
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--unknown);
+  vertical-align: 1px;
+}
+
+.mark[data-mark="waits"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.mark[data-mark="moves"] {
+  background: var(--accent);
+}
+
+.mark[data-mark="done"] {
+  background: var(--up);
+}
+
 /* Glyphs hold still on old data and in edit mode. */
-[data-state="stale"] .moves,
-[data-editing] .moves {
+[data-state="stale"] :is(.moves, .loops),
+[data-editing] :is(.moves, .loops) {
   animation: none;
 }
 
-[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph) {
+[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph, .orb, .mark) {
   opacity: 0.45;
 }
 
@@ -308,9 +421,19 @@
   }
 }
 
+/* Pointing at a tile plays each stat glyph once, one after another: the tick redraws, and the
+   looping glyphs take their half turn at once. The badge glyph hops. */
 @media (hover: hover) and (pointer: fine) {
   [data-live]:not([data-editing], [data-state="stale"]):hover .badgeGlyph {
     animation: hop var(--dur-glide) var(--ease);
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .loops {
+    animation: half var(--dur-slow) var(--ease-inout) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .done .plays {
+    animation: draw var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
   }
 }
 
@@ -379,5 +502,40 @@
   }
   100% {
     transform: rotate(90deg);
+  }
+}
+
+@keyframes flip {
+  0%,
+  70% {
+    transform: none;
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes turn {
+  0%,
+  45% {
+    transform: none;
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes half {
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }

@@ -2,6 +2,7 @@ import type { IntegrationId } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { radarr, sonarr } from './arr/index.tsx';
 import type { BadgeKind } from './kit/kit.tsx';
+import { overseerr } from './overseerr/index.tsx';
 
 /** The sizes that show a view. A Small tile shows only its badge. */
 export type ViewSize = 'wide' | 'tall' | 'large';
@@ -9,7 +10,11 @@ export type ViewSize = 'wide' | 'tall' | 'large';
 /** A Small tile's count, shown only above zero. */
 export type BadgeOf = { kind: BadgeKind; count: number; label: string };
 
-export type ViewProps<D> = { data: D; size: ViewSize; now: number };
+/** Runs one of a tile's actions, such as approving a request. Rejects when the app did not take it. */
+export type Act = (action: string, input: unknown) => Promise<void>;
+
+/** What a view draws from. Only the admin's views get `act`. */
+export type ViewProps<D> = { data: D; size: ViewSize; now: number; act?: Act };
 
 /** One view of an app, drawn from the data its loader sends. */
 export type ViewPart<D> = {
@@ -38,7 +43,11 @@ export type IntegrationWebPart = {
  * The integrations the board can draw. An app joins as its views are built; until then a tile
  * connected to it stays a plain tile.
  */
-export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>> = { sonarr, radarr };
+export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>> = {
+  sonarr,
+  radarr,
+  overseerr,
+};
 
 /** The app a tile most likely is, from its name, for the settings form to preselect. */
 export const guessIntegration = (name: string) =>

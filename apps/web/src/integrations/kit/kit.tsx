@@ -147,7 +147,31 @@ export const ClockGlyph = () => (
   </svg>
 );
 
-export type BadgeKind = 'today' | 'down' | 'gap';
+export type BadgeKind = 'today' | 'down' | 'gap' | 'wait';
+
+/** Each badge glyph on a 12 grid. The part marked `moves` loops. */
+const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
+  today: () => (
+    <>
+      <rect x="1.5" y="2.25" width="9" height="8.25" rx="2.4" />
+      <path d="M4 1v2M8 1v2" />
+      <circle class={styles.moves} cx="6" cy="6.9" r="1.15" fill="currentColor" stroke="none" />
+    </>
+  ),
+  down: () => (
+    <>
+      <path d="M2.25 10.5h7.5" />
+      <path class={styles.moves} d="M6 1.25v6M3.4 4.9 6 7.5l2.6-2.6" />
+    </>
+  ),
+  gap: () => <circle class={styles.moves} cx="6" cy="6" r="4.4" stroke-dasharray="3.46 3.46" />,
+  wait: () => (
+    <g class={styles.moves}>
+      <path d="M3 1.5h6M3 10.5h6" />
+      <path d="M3.75 1.5c0 2.7 4.5 2.9 4.5 4.5s-4.5 1.8-4.5 4.5M8.25 1.5c0 2.7-4.5 2.9-4.5 4.5s4.5 1.8 4.5 4.5" />
+    </g>
+  ),
+};
 
 /** The glyph in a Small tile's badge says what the number counts. One part of it moves, slowly. */
 export function BadgeGlyph(props: { kind: BadgeKind }) {
@@ -162,20 +186,7 @@ export function BadgeGlyph(props: { kind: BadgeKind }) {
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      {props.kind === 'today' ? (
-        <>
-          <rect x="1.5" y="2.25" width="9" height="8.25" rx="2.4" />
-          <path d="M4 1v2M8 1v2" />
-          <circle class={styles.moves} cx="6" cy="6.9" r="1.15" fill="currentColor" stroke="none" />
-        </>
-      ) : props.kind === 'down' ? (
-        <>
-          <path d="M2.25 10.5h7.5" />
-          <path class={styles.moves} d="M6 1.25v6M3.4 4.9 6 7.5l2.6-2.6" />
-        </>
-      ) : (
-        <circle class={styles.moves} cx="6" cy="6" r="4.4" stroke-dasharray="3.46 3.46" />
-      )}
+      {BADGE_GLYPHS[props.kind]()}
     </svg>
   );
 }
@@ -195,4 +206,68 @@ export const BadgeRing = (props: { label: string }) => (
     <Ring />
     <span class="sr-only">{props.label}</span>
   </span>
+);
+
+export type StatGlyph = 'wait' | 'turn' | 'done';
+
+/**
+ * Stat glyphs on the 24 grid with the house's stroke. The part marked `loops` turns while
+ * something is happening; the part marked `plays` moves once when the tile is pointed at.
+ */
+const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
+  wait: () => (
+    <g class={styles.loops}>
+      <path d="M7.5 4h9M7.5 20h9" />
+      <path d="M8.5 4v1.8c0 2.4 1.4 3.9 3.5 6.2 2.1-2.3 3.5-3.8 3.5-6.2V4M8.5 20v-1.8c0-2.4 1.4-3.9 3.5-6.2 2.1 2.3 3.5 3.8 3.5 6.2V20" />
+    </g>
+  ),
+  turn: () => (
+    <g class={styles.loops}>
+      <path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3" />
+      <path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3" />
+      <path d="M17.7 3.2v3.9h-3.9" />
+      <path d="M6.3 20.8v-3.9h3.9" />
+    </g>
+  ),
+  done: () => <path class={styles.plays} pathLength="1" d="m5.5 12.6 4.3 4.3 8.7-9.6" />,
+};
+
+/** Stats side by side, as a Wide tile shows them. */
+export const Stats = (props: { children: JSX.Element }) => <ul class={styles.stats}>{props.children}</ul>;
+
+/**
+ * A figure, never bare: a glyph on a soft disc in the tile's tint, the number, and its word.
+ * The glyph loops only while `moving`, because only then is something happening.
+ */
+export function Stat(props: { glyph: StatGlyph; value: number; word: string; moving?: boolean }) {
+  return (
+    <li class={styles.stat}>
+      <span class={styles.orb}>
+        <svg
+          class={[styles.statGlyph, styles[props.glyph]]}
+          data-moving={props.moving ? '' : undefined}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          {STAT_GLYPHS[props.glyph]()}
+        </svg>
+      </span>
+      <span class={styles.figure}>
+        <b>{props.value.toLocaleString('en')}</b>
+        <span>{props.word}</span>
+      </span>
+    </li>
+  );
+}
+
+/** Where something stands, shaped as well as coloured: a ring waits, a dot moves or is done. */
+export type MarkKind = 'waits' | 'moves' | 'done' | 'stopped';
+
+export const Mark = (props: { kind: MarkKind }) => (
+  <i class={styles.mark} data-mark={props.kind} aria-hidden="true" />
 );

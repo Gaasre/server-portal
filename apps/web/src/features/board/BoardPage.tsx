@@ -45,6 +45,16 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
 
   const failed = (message: string) => tell({ message: 'That change did not save', detail: message });
 
+  /** Runs a tile's action, such as approving a request. The tile shows the result when its data comes. */
+  async function act(widgetId: string, action: string, input: unknown) {
+    try {
+      await api.live.act({ widgetId, action, input });
+    } catch (err) {
+      tell({ message: 'That did not go through', detail: messageOf(err) });
+      throw err;
+    }
+  }
+
   /** Tiles that stop matching fade where they stand, and the rest glide together. */
   function search(next: string) {
     glide(grid, () => setQuery(next));
@@ -176,6 +186,7 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             status={statuses.of}
             live={live.of}
             now={live.now()}
+            act={admin() ? act : undefined}
             onAdd={() => {
               edit(true);
               open({ kind: 'add', widgetKind: 'app' });
