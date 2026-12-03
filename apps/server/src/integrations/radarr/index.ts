@@ -1,7 +1,7 @@
 import type { ArrItem } from '@server-portal/contract';
 import { createRadarrClient, type RadarrMovie } from '../../platform/clients/radarr.ts';
-import { comingUp, missing, posters, queue, TAKE, week } from '../arr.ts';
-import { type IntegrationServerPart, short } from '../part.ts';
+import { comingUp, missing, queue, TAKE, week } from '../arr.ts';
+import { type IntegrationServerPart, posters, short } from '../part.ts';
 
 type Release = NonNullable<ArrItem['release']>;
 

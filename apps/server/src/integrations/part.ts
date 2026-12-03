@@ -44,5 +44,9 @@ export type IntegrationServerPart = {
   image?(deps: ClientDeps, target: Target, path: string): Promise<Uint8Array>;
 };
 
+/** Posters go only to the sizes that show them: Wide and Large. */
+export const posters = (ctx: LoadContext) => (path: string | null) =>
+  path && (ctx.detail === 'line' || ctx.detail === 'full') ? ctx.image(path) : null;
+
 /** A version without its build number: "v4.0.11.2680" becomes "4.0.11". */
 export const short = (version: string) => version.replace(/^v/, '').split('.').slice(0, 3).join('.');

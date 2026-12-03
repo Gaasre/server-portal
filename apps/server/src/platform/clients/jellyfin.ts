@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { type ClientOptions, maybeText, maybeTime, restApi, text } from './rest.ts';
 
+/** Jellyfin counts time in ticks of 100 ns. */
+const TICKS_PER_MS = 10_000;
+
 const Info = z.object({ Version: z.string(), ServerName: text });
 
 const Item = z.object({
@@ -62,7 +65,7 @@ export function createJellyfinClient(o: ClientOptions) {
       return { version: info.Version, server: info.ServerName };
     },
 
-    /** Every stream playing now: who, on what, and how far along. */
+    /** Every stream playing now: who, on what, and how far along, with times in milliseconds. */
     async nowPlaying() {
       const sessions = await call('Sessions', z.array(Session), { query: { activeWithinSeconds: 960 } });
       return sessions.flatMap((s) => {
@@ -76,6 +79,8 @@ export function createJellyfinClient(o: ClientOptions) {
             device: s.DeviceName ?? '',
             paused: !!s.PlayState?.IsPaused,
             progress,
+            position: Math.round(at / TICKS_PER_MS),
+            runtime: i.RunTimeTicks ? Math.round(i.RunTimeTicks / TICKS_PER_MS) : null,
             item: item(i),
           },
         ];

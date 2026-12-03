@@ -1,6 +1,7 @@
 import type { IntegrationId } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { radarr, sonarr } from './arr/index.tsx';
+import { jellyfin } from './jellyfin/index.tsx';
 import type { BadgeKind } from './kit/kit.tsx';
 import { overseerr } from './overseerr/index.tsx';
 
@@ -19,6 +20,8 @@ export type ViewProps<D> = { data: D; size: ViewSize; now: number; act?: Act };
 /** One view of an app, drawn from the data its loader sends. */
 export type ViewPart<D> = {
   label: string;
+  /** What the tile calls the view for this data, when it changes with it. */
+  name?(data: D): string;
   /** What a Small tile counts, or null for nothing to count. */
   badge(data: D, now: number): BadgeOf | null;
   /** The view in one line, for a Wide tile too low for its rows. */
@@ -47,6 +50,7 @@ export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>
   sonarr,
   radarr,
   overseerr,
+  jellyfin,
 };
 
 /** The app a tile most likely is, from its name, for the settings form to preselect. */

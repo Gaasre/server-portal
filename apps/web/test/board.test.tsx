@@ -111,6 +111,34 @@ describe('connected tiles', () => {
     expect(getByText(document.body, 'Kestrel')).toBeTruthy();
   });
 
+  test('a Now playing tile with nobody watching shows what was added lately', async () => {
+    const playing: Widget = {
+      ...sonarr,
+      size: 'tall',
+      keySaved: true,
+      settings: {
+        ...sonarr.settings,
+        name: 'Jellyfin',
+        connection: { integration: 'jellyfin', view: 'nowPlaying' },
+      },
+    };
+    const item = {
+      id: 'm1',
+      kind: 'movie',
+      title: 'Night Ferry',
+      episode: null,
+      year: 2026,
+      addedAt: Date.now(),
+      poster: null,
+    };
+    const data = { total: 0, streams: [], latest: [item] };
+    renderBoard('member', [playing], {
+      live: [{ id: playing.id, view: 'nowPlaying', data, at: Date.now() }],
+    });
+    expect(await findByText(document.body, 'Recently added')).toBeTruthy();
+    expect(getByText(document.body, 'Night Ferry')).toBeTruthy();
+  });
+
   test('the admin approves a pending request from its tile', async () => {
     const requests: Widget = {
       ...sonarr,
