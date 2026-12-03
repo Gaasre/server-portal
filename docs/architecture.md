@@ -1,6 +1,6 @@
 # Architecture
 
-Server Portal is one Docker container: a Hono server on Bun that serves a Solid 2 single-page app and a typed oRPC API, with SQLite and icon files in one data folder. The board is a list of widgets behind a typed registry, a status checker runs inside the same process, and the server ships as one bundled file on Bun's distroless image. The reason for each non-obvious choice goes in a [decision record](#decision-records). The product scope is in [product.md](product.md).
+Server Portal is one Docker container: a Hono server on Bun that serves a Solid 2 single-page app and a typed oRPC API, with SQLite and icon files in one data folder. The board is a list of widgets behind a typed registry, a status checker and the live hub for connected tiles run inside the same process, and the server ships as one bundled file on Bun's distroless image. The reason for each non-obvious choice goes in a [decision record](#decision-records). The product scope is in [product.md](product.md).
 
 ```
 Browser away ──HTTPS──▶ Cloudflare ──▶ cloudflared on the server ──┐
@@ -9,13 +9,14 @@ Browser at home ───────────── plain HTTP, local addres
               ┌───────────── one container, one Bun process ─────────────┐
               │  Hono: web app files · /rpc (oRPC) · /api/icons          │
               │  status checker: every 60 s, results in memory           │
+              │  live hub: connected tiles, only while a board is open   │
               └──────┬─────────────────────┬─────────────────────┬───────┘
                      ▼                     ▼                     ▼
-               /data volume            your apps           jsDelivr CDN
-             portal.db, icons/      (status checks)       (icon catalog)
+               /data volume            your apps          jsDelivr · TMDB
+             portal.db, icons/    (status, live data)    (icons, posters)
 ```
 
-Browsers reach the same server at home over the local address and from outside through Cloudflare Tunnel. The server reaches out only to check your apps, and to the icon catalog while the admin picks an icon.
+Browsers reach the same server at home over the local address and from outside through Cloudflare Tunnel. The server reaches out only to your apps, for status checks and connected tiles, to the icon catalog while the admin picks an icon, and to TMDB for Overseerr posters.
 
 ## Stack
 
@@ -44,16 +45,18 @@ A Bun workspaces monorepo. A folder becomes a package only when two consumers sh
 
 ```
 apps/
-  server/      Hono on Bun: API, icon routes, status checker, serves the built web app
+  server/      Hono on Bun: API, icon routes, status checker, live hub, serves the built web app
     src/modules/<feature>/   router, service, repo, tables, tests
     src/widgets/<kind>/      the server half of each widget kind
-    src/platform/            database, files, HTTP probe, icon catalog, logger
+    src/integrations/<app>/  each connected app's views, refresh rules, check and actions
+    src/platform/            database, files, HTTP probe, app clients, icon catalog, logger
   web/         Solid 2 single-page app, built by Vite
     src/features/<feature>/  setup, sign-in, board, account
     src/widgets/<kind>/      the tile and settings form of each widget kind
+    src/integrations/<app>/  each connected app's views, drawn at each size
     src/icons/               the icon plate, the icon field with its picker, and the tint
 packages/
-  contract/    oRPC contract and Zod schemas, widget config schemas included
+  contract/    oRPC contract and Zod schemas, widget and integration schemas included
   ui/          our component library on ui-sdk, tokens, the sortable grid
 e2e/           Playwright tests against the built image
 docs/          product.md, architecture.md, design.md, install.md, adr/
@@ -64,7 +67,7 @@ Import rules, checked by Biome and TypeScript project references:
 
 - `web` imports `contract` and `ui`. `server` imports `contract`. Nothing imports from `apps/*`.
 - Only `packages/ui` imports `@ui-sdk/*`.
-- Web features never import each other. The board reaches widget kinds only through `src/widgets/registry.ts`, and a widget kind never imports a feature.
+- Web features never import each other. The board reaches widget kinds only through `src/widgets/registry.ts`, and a widget kind never imports a feature. The app widget reaches integrations only through `src/integrations/registry.ts`, on the server and on the web.
 
 ## Server modules and the API
 
@@ -79,6 +82,7 @@ The server is split by feature, not by layer: each module owns its tables, its u
 | `board`   | Widgets: their kind, size, order and settings                  | `board.get`, and _admin_ `widgets.create`, `update`, `resize`, `move`, `remove`, `restore` |
 | `status`  | The checker loop and its results, in memory                    | `status.list`                                                                              |
 | `icons`   | Stored icons and the cached catalog index                      | _admin_ `icons.search`, `icons.pick`                                                       |
+| `live`    | Connected tiles: the hub, the stream, actions and the images   | `live.watch`, and _admin_ `live.act`                                                       |
 
 Bytes stay off oRPC, because `<img>` tags and caching need plain HTTP:
 
@@ -88,6 +92,7 @@ Bytes stay off oRPC, because `<img>` tags and caching need plain HTTP:
 | `GET /api/icons/:id`                                      | Serves a stored icon. Cached as immutable, since an icon never changes under its id.                                                          |
 | `GET /api/icons/catalog/:name`                            | _Admin_: shows a catalog icon in the picker before it is picked. The server fetches it, so the browser only ever talks to the portal.         |
 | `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out` | Better Auth's sign-in and sign-out. Every other Better Auth route stays closed.                                                               |
+| `GET /api/live/images/:ref`                               | Serves a connected tile's poster or photo by a reference the server signed, from the image cache.                                             |
 | `/rpc/*`                                                  | The oRPC handler                                                                                                                              |
 | `GET /healthz`                                            | Health check for Docker                                                                                                                       |
 
@@ -107,10 +112,7 @@ The registries are typed against the contract's list of kinds, so a kind missing
 
 **v1 has one kind, `app`.** Its settings are name, home link, internet link, description, icon id, the tint read from the icon and whether the status check is on. The schema needs at least one link and accepts only `http:` and `https:` addresses, so a `javascript:` link can never reach a tile.
 
-**What later widgets add.** The first app-specific widget brings two things that v1 does not build, because nothing in v1 would use them:
-
-- A data path. A kind's server part gets an optional `load(settings, keys)` that calls the app's API and returns data checked against a schema in the contract. A `widgets.data` procedure serves it, and the server keeps each answer in memory for a time the kind sets, so many open boards do not hammer the app. The tile asks again while the page is visible.
-- API keys. A `widget_secret` table keeps them apart from settings. `board.get` replaces each key with a "saved" marker; `widgets.update` takes a new key or leaves the old one alone. Keys never go to the browser or the log.
+**Connected tiles** add the data path, API keys and a second kind, `comingUp`. They are described in [Connected tiles](#connected-tiles).
 
 ## The board
 
@@ -142,6 +144,93 @@ The status module checks every app tile once a minute and keeps only the latest 
 - The web app asks `status.list` every 60 seconds while its tab is visible.
 - The server fetching addresses someone typed is acceptable here because only the admin can type them, and the admin already controls the server.
 
+## Connected tiles
+
+Connected tiles add a typed client for each app, a hub that calls each app only while a board is open, one stream per board, and an image cache. What they show is in [product.md](product.md#connected-tiles).
+
+```
+board ◀── live.watch: changes only ── live hub ── integrations ── clients ──▶ your apps, TrueNAS
+board ◀── /api/live/images/:ref ───── image cache ─────────────── clients ──▶ your apps, TMDB
+```
+
+An integration is built like a widget kind: three parts behind typed registries, with its client underneath in `platform/`, because the client reaches outside the process.
+
+| Part     | Lives in                                      | Holds                                                                                                                            |
+| -------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Client   | `apps/server/src/platform/clients/<app>.ts`   | The app's API, typed: the calls the views need, each reply parsed by a Zod schema that keeps only the fields used, and `about()` |
+| Contract | `packages/contract/src/integrations/<app>.ts` | The integration's views, the data each view returns, and its actions with their inputs                                           |
+| Server   | `apps/server/src/integrations/<app>/`         | Each view's loader built on the client, its refresh rule, its check and its actions                                              |
+| Web      | `apps/web/src/integrations/<app>/`            | Each view drawn at each size                                                                                                     |
+
+The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `immich` and `truenas`. The app widget reaches them only through the integrations registry on each side, so a missing part fails the type check. Clients know nothing of tiles, sizes or views, so every view and the `comingUp` kind reuse them.
+
+### Clients
+
+- **`AppHttp`** wraps `fetch` for every client: a 10 s timeout, self-signed certificates accepted, redirects not followed (a redirect could carry the key to another host), and JSON replies capped at 2 MB. It sits next to `HttpProbe` in `platform/`.
+- **Typed problems.** Every failure becomes one of five: `unreachable` (timeout or no connection), `refused` (401 or 403), `notThisApp` (404 on the app's own status call), `failed` (5xx) and `unexpected` (a reply that does not match the schema). Errors never carry headers, so a key cannot reach the log.
+- **Small replies.** Zod drops every field a view does not use, so a cached answer is a few kilobytes.
+- **TrueNAS** is reached over the WebSocket API its own web UI uses, because only that API streams live stats. It comes in two dialects with the same method names: 24.04 and 24.10 speak the older middleware protocol at `/websocket`, and 25.04 and later speak JSON-RPC 2.0 at `/api/current`. The client tries `/api/current` first and falls back to `/websocket`. REST is skipped, because it cannot stream and goes away in TrueNAS 27. The socket opens only while a TrueNAS tile is watched and closes 30 s after the last watcher leaves. Bun's built-in WebSocket does this, with no new dependency.
+
+| App                               | Key sent as                             | Calls the views need                                                                                                                                      |
+| --------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sonarr                            | `X-Api-Key`                             | `system/status`, `calendar`, `queue`, `wanted/missing` and poster files, under `/api/v3`                                                                  |
+| Radarr                            | `X-Api-Key`                             | The same as Sonarr, for movies                                                                                                                            |
+| Overseerr (and Jellyseerr, Seerr) | `X-Api-Key`                             | `status`, `request/count`, `request`, `movie/:id` and `tv/:id` for titles and posters (kept a day), `request/:id/approve` and `/decline`, under `/api/v1` |
+| Bazarr                            | `X-API-KEY`                             | `system/status`, `badges`, `episodes/wanted` and `movies/wanted`, under `/api`                                                                            |
+| Jellyfin                          | `Authorization: MediaBrowser Token="…"` | `System/Info`, `Sessions`, the latest `Items` and sized `Images/Primary`                                                                                  |
+| Immich                            | `x-api-key`                             | `server/about`, `server/statistics`, `server/storage`, today's `memories` and asset thumbnails, under `/api`                                              |
+| TrueNAS                           | `auth.login_with_api_key` on the socket | `system.info`, `pool.query`, `alert.list`, `app.query` for updates (`chart.release.query` on 24.04) and the `reporting.realtime` event                    |
+
+### Connecting
+
+- **Settings.** The app kind's settings gain an optional `connection`: the integration, the view, an optional API address and the view's options (only Immich's "On this day" switch for now). The schema checks that the view belongs to the integration and that a TrueNAS connection's address is `https:`, so an http address for TrueNAS is never stored.
+- **The address** is the API address when set, else the home link, else the internet link.
+- **Keys** live in the `widget_secret` table, one row per tile, removed with their tile by the hourly sweep. `board.get` returns only `keySaved: true`. `widgets.create` and `widgets.update` take a write-only `apiKey`: a string sets it, `null` removes it, and leaving it out keeps it.
+- **The check on save.** When the connection or the key changes, `widgets.create` and `widgets.update` call the client's `about()` before writing. A problem refuses the write with that problem; success returns a one-line summary, such as "Sonarr 4.0, 132 series", for the form to show. There is no separate check procedure, so no script can store a bad key either.
+- **The guess.** The settings form preselects the integration from the tile's catalog icon name, then its name. That table lives in the web part; the server never guesses.
+
+### The live stream
+
+Each open board holds one stream, `live.watch`, and the server pushes it only what changed. The stream is an oRPC event iterator, which oRPC sends as server-sent events over the same `/rpc` handler, so it needs no new route, protocol or dependency.
+
+The `live` module's hub keeps one job per connected tile. There is only one board, so a tile has one size and one view, and every open board shares its job.
+
+1. A stream opens. The hub marks the board's connected tiles as watched, sends what it already holds for each, and runs any job whose data is older than its interval.
+2. A job is due. Its loader asks the client for what the tile's size shows, and the hub hashes the answer with `Bun.hash`. Only a changed hash is pushed, to every open stream. The integration's refresh rule reads the answer to set the next run: a queue with a download running asks again in 10 s, an empty one in 5 minutes.
+3. A job fails. The last data stays, with its problem and age, and the next try comes after 1, 2 and 5 minutes, then every 10.
+4. The last stream closes. Jobs stop running but keep their data, so the next board to open fills at once.
+
+One timer drives the hub: it sleeps until the soonest due job and runs at most four at a time. Live data is never written to disk.
+
+| Size  | Detail the loader fetches | Example: Overseerr                        |
+| ----- | ------------------------- | ----------------------------------------- |
+| Small | `count`                   | `request/count` only                      |
+| Wide  | `line`                    | `request/count`                           |
+| Tall  | `list`                    | `request?take=4`, plus titles             |
+| Large | `full`                    | `request?take=8`, plus titles and posters |
+
+- **The browser** opens the stream when the board shows and closes it 10 s after the tab hides. A dropped stream reopens after 2, 5, then 10 s and loses nothing, because every stream starts with the hub's current data. A keep-alive comment goes every 25 s, under Cloudflare's 100 s idle limit. Tiles read their data from one store in the board feature, so a change redraws only that tile.
+- **Board changes.** When the admin connects, resizes or reconnects a tile, the board service tells the hub through a service wired in `createApp`, and the hub drops that job's data and runs it again.
+- **Status.** A job's call doubles as the tile's status check: any reply below 500, a refused key included, counts as up. The status module skips a tile that reported in the last 60 s.
+
+### Actions
+
+`live.act({ widgetId, action, input })` is one admin-only procedure for every integration. The contract lists each integration's actions with a Zod schema for their input, and the server runs the action with the tile's client. After an action, the tile's job runs at once and every open board sees the result. The only actions are Overseerr's `approve` and `decline`, each taking a request id.
+
+### Images
+
+Posters and photos go through the portal by references the server signs, so the browser can never make the server fetch an address of its choosing, and no key appears in a URL.
+
+- **Signed references.** A loader never returns an image address. It returns a reference to the tile and the image's path at the app, signed with an HMAC keyed from `secret.key`, so references survive restarts and cannot be forged.
+- **The route.** `GET /api/live/images/:ref` checks the signature, then fetches the path from the tile's app with the tile's key. A TMDB path may only become `https://image.tmdb.org/t/p/w185/<file>`.
+- **Small at the source.** Each loader asks for the smallest size the app offers, such as Sonarr's 250 px posters or Jellyfin's `fillWidth`. Nothing is resized in the portal.
+- **The cache.** Images are stored as `/data/cache/images/<hash>`, at most 1 MB each and checked by their first bytes (JPEG, PNG or WebP). The hourly sweep removes the least recently served until the folder is under 100 MB. Two requests for the same missing image share one fetch.
+- **Headers.** `Cache-Control: private, max-age=2592000, immutable`, `Content-Security-Policy: sandbox` and `nosniff`, as icons have.
+
+### Coming up
+
+`comingUp` is the second widget kind, with the usual three parts. Its settings name the Sonarr and Radarr tiles it reads from, or none for every one on the board. Its server part builds those tiles' clients, merges their calendars and sorts them by date, and the hub runs it like any other job, every 15 minutes. The app kind's server part gets the optional `load` this needs and hands off to its integration; `comingUp` has its own.
+
 ## Icons
 
 Icons come from the [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) catalog and are copied into the data folder the moment they are picked, so a board never loads an icon from the internet.
@@ -157,12 +246,13 @@ Icons come from the [Dashboard Icons](https://github.com/homarr-labs/dashboard-i
 
 ## Data and storage
 
-Two tables of our own beside Better Auth's four (`user`, `session`, `account`, `verification`). Ids are UUIDv7 text and times are UTC milliseconds. SQLite runs in WAL mode with foreign keys on, and migrations run on start: the server copies the database, runs pending migrations in one transaction, checks foreign keys, and only then accepts requests.
+Three tables of our own beside Better Auth's four (`user`, `session`, `account`, `verification`). Ids are UUIDv7 text and times are UTC milliseconds. SQLite runs in WAL mode with foreign keys on, and migrations run on start: the server copies the database, runs pending migrations in one transaction, checks foreign keys, and only then accepts requests.
 
-| Table    | Holds                                                                                                                  |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `widget` | Kind, size, position, settings as JSON checked by the kind's schema on every write, created, updated and removed times |
-| `icon`   | Where it came from (catalog or upload), its catalog name, its format and when it was last picked                       |
+| Table           | Holds                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `widget`        | Kind, size, position, settings as JSON checked by the kind's schema on every write, created, updated and removed times |
+| `icon`          | Where it came from (catalog or upload), its catalog name, its format and when it was last picked                       |
+| `widget_secret` | A connected tile's API key and when it was set. Removed with its tile.                                                 |
 
 Everything lives in one mounted folder:
 
@@ -171,12 +261,13 @@ Everything lives in one mounted folder:
 ├─ portal.db              SQLite database (plus -wal and -shm)
 ├─ portal.db.bak-<ver>    copy taken just before a migration
 ├─ secret.key             auth secret, generated on first start
+├─ cache/images/          posters and photos for connected tiles (rebuildable, 100 MB cap)
 └─ icons/
    ├─ catalog.json        cached catalog index (rebuildable)
    └─ <id>.svg, <id>.png, …   stored icons
 ```
 
-The database and `icons/` are all that cannot be rebuilt, so a backup is a copy of the folder.
+The database and `icons/` are all that cannot be rebuilt, so a backup is a copy of the folder; `cache/` can be left out.
 
 ## Auth and security
 
@@ -189,7 +280,8 @@ Better Auth owns passwords and sessions; our code owns the household rules. Ever
 - **Two addresses.** The portal answers on its public HTTPS address (`PUBLIC_URL`) and its plain-HTTP home address (`LOCAL_URL`). When either is set, `/api` and `/rpc` refuse any other host with 421, except `localhost`, which keeps DNS rebinding out. A request that arrives on the host of an `https` `PUBLIC_URL` counts as HTTPS, so any proxy in front that keeps the Host header works without further settings.
 - **Requests.** Every oRPC call carries oRPC's CSRF header, which a cross-site form cannot send. Every response carries a strict own-origin CSP and `frame-ancestors 'none'`.
 - **Links** accept only `http:` and `https:`, and open in a new tab with `noopener noreferrer`, so the apps never learn the portal's address.
-- **Outgoing calls** are only the status checks and the catalog, which is one fixed host.
+- **API keys** for connected tiles stay on the server: never sent to the browser, never in a log line or an error. TrueNAS is only called over https.
+- **Outgoing calls** are the status checks, connected tiles' calls to addresses the admin typed, and two fixed hosts: the icon catalog and TMDB. No call follows a redirect with a key.
 
 ## Deployment
 
@@ -224,6 +316,9 @@ Tests go through what users and clients see, never through module internals, and
 | `createApp(deps)` | An in-memory SQLite database migrated like production, a temporary data folder, the typed client calling `app.request()`    | Server tests, with `bun test`         |
 | `HttpProbe`       | Real fetch, or a fake that answers per address                                                                              | Status tests                          |
 | `IconCatalog`     | The real CDN, or a fake index of a few icons                                                                                | Icon tests                            |
+| `AppHttp`         | Real fetch, or a fake that answers each path from a sample reply                                                            | Client and live tests                 |
+| `TrueNasSocket`   | Real WebSocket, or a fake that answers calls in either dialect and sends events                                             | TrueNAS client tests                  |
+| `Clock`           | Real time, or a hand-turned clock for the hub's schedule                                                                    | Live tests                            |
 | Fake API          | An in-memory fake of the contract that keeps the server's rules                                                             | Web and component tests, with Vitest  |
 | The browser       | Playwright against the built Docker image                                                                                   | End-to-end flows                      |
 
@@ -232,6 +327,13 @@ The v1 list, one behavior per test:
 - **Server:** setup creates one admin and refuses a second; a member can read the board but every write is refused; create, move, resize, remove and restore leave the board in the right order; a tile with no link or a `javascript:` link is refused; a reply below 500 is up, and a 5xx, a timeout or a refused connection is down; a picked icon is stored once and served with the sandbox CSP; an upload that is not an image, or is over 1 MB, is refused.
 - **Web:** the sortable grid moves and resizes from the keyboard; search filters the tiles, Enter opens the home link and Shift+Enter the internet link; a member sees no Edit button.
 - **End to end:** set up, add an app with both links, reload and find its tile; drag it to a new place and reload; delete it, undo, and find it still there.
+
+Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
+
+- **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; a forged image reference gets a 404.
+- **Web:** each integration's view draws at all four sizes from fake data.
+- **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 
 ## Decision records
 
@@ -257,9 +359,21 @@ The first code pull request adds `docs/adr/` with one record for each decision b
 18. Status kept in memory, with no history
 19. Icons copied from Dashboard Icons into the data folder
 20. Removed widgets kept for an hour, for undo
+21. Connected tiles: integrations inside the app tile
+22. A typed client for each app, in `platform/`
+23. One live stream per board, as an oRPC event iterator
+24. Refresh only while watched, shared and adaptive
+25. Images through signed references and a capped disk cache
+26. API keys in their own table, write-only
 
 ## To confirm while building
 
 - That Better Auth and Drizzle's migrator bundle cleanly with `bun build`. If one does not, the fallback is to ship the server's TypeScript with its production `node_modules` on the same distroless image.
 - The image size and idle memory against the product goals, measured on the first release build.
 - That long press to drag feels right next to scrolling on iOS Safari and Android Chrome.
+- TrueNAS: that an API key logs in over 24.04's `/websocket`, and the field names for CPU temperature in `reporting.realtime` on 24.04 and on 25.04 and later.
+- Radarr: `wanted/missing` exists from v5; older versions need a filtered movie list.
+- Jellyfin 10.11: whether the `MediaBrowser Token` header is the only one left on by default.
+- Immich: the `memories` call and the key permissions it needs.
+- That Cloudflare Tunnel passes the live stream through without buffering.
+- Idle memory with all seven apps connected and a TrueNAS socket open.
