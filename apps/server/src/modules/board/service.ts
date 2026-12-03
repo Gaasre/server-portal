@@ -48,6 +48,9 @@ export function createBoard(db: Db, hooks: { onSaved?: (widget: Widget) => void 
   }
 
   return {
+    /** One widget on the board. */
+    get: (id: string) => toWidget(live(id)),
+
     list(): Widget[] {
       return db
         .select()
