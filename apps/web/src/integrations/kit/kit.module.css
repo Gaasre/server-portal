@@ -331,7 +331,8 @@
   animation: calc(var(--dur-slow) * 5) var(--ease-inout) infinite;
 }
 
-.today .moves {
+.today .moves,
+.subs .moves {
   animation-name: fade;
   animation-direction: alternate;
   animation-duration: calc(var(--dur-slow) * 2);
@@ -807,6 +808,16 @@
     animation-delay: calc(var(--n, 0) * 70ms + 220ms);
   }
 
+  /* The aerial wags, the film rolls on. */
+  [data-live]:not([data-editing], [data-state="stale"]):hover .tv .plays {
+    transform-origin: 50% 100%;
+    animation: wag var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .film .plays {
+    animation: roll var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
   /* The sun rises, the play button pops. */
   [data-live]:not([data-editing], [data-state="stale"]):hover .photo .plays {
     animation: rise var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
@@ -845,6 +856,22 @@
 @keyframes breathe {
   to {
     opacity: 0.45;
+  }
+}
+
+@keyframes wag {
+  30% {
+    transform: rotate(-13deg);
+  }
+  65% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes roll {
+  from {
+    opacity: 0.2;
+    transform: translateY(-5.4px);
   }
 }
 

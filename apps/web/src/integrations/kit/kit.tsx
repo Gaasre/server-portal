@@ -173,7 +173,7 @@ export const ClockGlyph = () => (
   </svg>
 );
 
-export type BadgeKind = 'today' | 'down' | 'gap' | 'wait' | 'play' | 'bell';
+export type BadgeKind = 'today' | 'down' | 'gap' | 'wait' | 'play' | 'bell' | 'subs';
 
 /** Each badge glyph on a 12 grid. The part marked `moves` loops. */
 const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
@@ -196,6 +196,12 @@ const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
       <path d="M3 1.5h6M3 10.5h6" />
       <path d="M3.75 1.5c0 2.7 4.5 2.9 4.5 4.5s-4.5 1.8-4.5 4.5M8.25 1.5c0 2.7-4.5 2.9-4.5 4.5s4.5 1.8 4.5 4.5" />
     </g>
+  ),
+  subs: () => (
+    <>
+      <path d="M1.75 4h8.5" />
+      <path class={styles.moves} d="M1.75 8h5.5" />
+    </>
   ),
   bell: () => (
     <g class={styles.moves}>
@@ -247,7 +253,18 @@ export const BadgeRing = (props: { label: string }) => (
   </span>
 );
 
-export type StatGlyph = 'wait' | 'turn' | 'done' | 'cpu' | 'memory' | 'temp' | 'disk' | 'photo' | 'video';
+export type StatGlyph =
+  | 'wait'
+  | 'turn'
+  | 'done'
+  | 'tv'
+  | 'film'
+  | 'cpu'
+  | 'memory'
+  | 'temp'
+  | 'disk'
+  | 'photo'
+  | 'video';
 
 /**
  * Stat glyphs on the 24 grid with the house's stroke. The part marked `loops` turns while
@@ -269,6 +286,19 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
     </g>
   ),
   done: () => <path class={styles.plays} pathLength="1" d="m5.5 12.6 4.3 4.3 8.7-9.6" />,
+  tv: () => (
+    <>
+      <rect x="3.5" y="7.5" width="17" height="12.5" rx="3" />
+      <path class={styles.plays} d="m8.2 3.5 3.8 4 3.8-4" />
+    </>
+  ),
+  film: () => (
+    <>
+      <rect x="3.5" y="4" width="17" height="16" rx="3" />
+      <path d="M8 4v16M16 4v16" />
+      <path class={styles.plays} d="M3.5 9.3H8M3.5 14.7H8M16 9.3h4.5M16 14.7h4.5" />
+    </>
+  ),
   cpu: () => (
     <>
       <rect class={styles.plays} x="6.5" y="6.5" width="11" height="11" rx="2.6" />
