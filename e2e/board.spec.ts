@@ -15,9 +15,14 @@ test.afterAll(async () => {
 
 const names = () => page.locator('li[data-sortable-id] h2').allTextContents();
 
-async function addApp(name: string, home: string, internet: string) {
-  await page.getByRole('button', { name: 'Add app' }).last().click({ force: true });
+/** An empty board adds an app at once; after that, the + tile first asks which kind of tile. */
+async function addApp(name: string, home: string, internet: string, { empty = false } = {}) {
   const sheet = page.getByRole('dialog');
+  if (empty) await page.getByRole('button', { name: 'Add app' }).click();
+  else {
+    await page.getByRole('button', { name: 'Add a tile' }).click({ force: true });
+    await sheet.getByRole('button', { name: /^App/ }).click();
+  }
   await sheet.getByRole('textbox', { name: 'Name' }).fill(name);
   await sheet.getByRole('textbox', { name: 'Home link' }).fill(home);
   await sheet.getByRole('textbox', { name: 'Internet link' }).fill(internet);
@@ -31,7 +36,7 @@ test('set up, add an app with both links, and find its tile after a reload', asy
   await page.getByLabel('Email').fill('alex@example.com');
   await page.getByLabel('Password').fill('admin-password');
   await page.getByRole('button', { name: 'Create admin' }).click();
-  await addApp('Jellyfin', 'nas.local:8096', 'https://jellyfin.example.com');
+  await addApp('Jellyfin', 'nas.local:8096', 'https://jellyfin.example.com', { empty: true });
   await page.reload();
   await expect(page.getByRole('link', { name: 'Open Jellyfin, home link' })).toHaveAttribute(
     'href',
@@ -76,8 +81,9 @@ test('on a phone, the add sheet rests on the bottom edge, keyboard or not', asyn
   await phone.getByLabel('Password').fill('admin-password');
   await phone.getByRole('button', { name: 'Sign in' }).tap();
   await phone.getByRole('button', { name: 'Edit' }).tap();
-  await phone.getByRole('button', { name: 'Add app' }).last().tap({ force: true });
+  await phone.getByRole('button', { name: 'Add a tile' }).tap({ force: true });
   const sheet = phone.getByRole('dialog');
+  await sheet.getByRole('button', { name: /^App/ }).tap();
   const bottom = async () => {
     const box = await sheet.boundingBox();
     return box && Math.round(box.y + box.height);
