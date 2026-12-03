@@ -21,6 +21,7 @@ Server Portal's look is called Pebble: soft glass tiles on a plain stone-coloure
 | Status   | A dot in the corner of the tile: green for up, a red ring for not answering, grey for not checked                                         | One glance covers the whole board, and the ring keeps "down" from depending on colour alone       |
 | Header   | No bar. The name, a search pill and two buttons sit straight on the page, lined up with the board. Tiles blur and fade as they scroll under. | A bar would be the heaviest thing on a light page                                              |
 | Controls | Flat soft fills with round ends. No outlines, dividers, carved edges or key hints. A choice inside a control is a small lifted thumb.     | One quiet control style everywhere                                                                |
+| Numbers  | Never bare text. A count is a small dial: a line icon on a soft disc in the tile's tint, the number, and its word. A share of something fills the disc's edge. | Plain numbers on glass read as a spreadsheet; a dial reads at a glance and belongs to the tile |
 | Blur     | Real blur only under the header, the phone search dock, dialogs, messages and a tile being dragged                                        | Tiles at rest need none, so scrolling stays smooth on an old phone                                |
 
 ## The board
@@ -37,6 +38,48 @@ The board is a grid of square cells with a 14px gap, never wider than 1480px. It
 A tile with only one link gives that link the whole pill, with its label.
 
 **The tint.** When an icon is picked, the browser reads it once. It skips transparent and grey pixels, finds the dominant hue of what is left, and stores that with the tile as one colour at a fixed lightness: `oklch(0.74 C H)`, with the chroma kept between 0.08 and 0.15. The tile draws it as a radial gradient from its top-left corner at `--aura` opacity. An icon with no real colour gets no tint.
+
+## Connected tiles
+
+A tile connected to its app keeps its icon, name, status dot and link pill, and fills the room between them with one view. The view's name takes the place of the description. What each app shows is in [product.md](product.md#connected-tiles); this section says how it looks.
+
+![Connected tiles on the board, in the dark theme](design/connected-board-dark.webp)
+
+| Size  | A connected tile                                                                                                              |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Small | The plain tile, plus a badge beside the dot: a small icon that says what the number counts, then the number. Only above zero. |
+| Wide  | One thing between the header and the pill: one row, or two or three stats side by side                                        |
+| Tall  | Up to five two-line rows without posters, or stats one to a line                                                              |
+| Large | The Wide header and the short pill, then rows with posters, or one large dial. The addresses give way to the data.            |
+
+New colour comes only from posters and from the tile's own tint, which the bars, discs, dials, live lines and icons take. A tile with no tint draws them in the muted text colour.
+
+**Rows.** A row is a title and one quiet line, with a small poster where the size allows. Rows are not links, and a row that does not fit whole is left out. Lists are always rows, except Jellyfin's recently added, which is a wall of posters on Large. A state is shaped as well as coloured: a ring waits, a dot is done, a tick is downloaded. Approve and Decline are two soft round-ended buttons on a pending row, shown to the admin only.
+
+**Stats.** A number is drawn as a small instrument made from what the tile already has: the icon plate, the name and the line under it.
+
+![Stats at every size, in the dark theme](design/connected-stats-dark.webp)
+
+- A stat is a line icon on a 34px soft disc, the number, and its word under it. The disc is the tile's tint at 15% over the control fill.
+- The number is set like a tile's name: 15px, weight 600, tabular figures. Its unit (GB, %, °C) is 12px and quieter. The word is set like the line under a name: 12px, muted, capital first.
+- A share of something (space used, CPU, memory, temperature, a pool) fills the edge of its disc clockwise from the top. Temperature runs from 20 to 90 °C.
+- Where one share leads and there is room, it becomes one dial with the figure inside it: Immich's space used, 98px across on Tall and 156px on Large, with the two counts beside it set at 22px.
+- TrueNAS on Large keeps its three readings as discs, adds a live line under each that ends in a dot at the newest point, and draws each pool as a 54px dial with its percentage inside.
+- The icons are drawn on a 24 grid with a 1.8 stroke and round ends, like the house and the globe: hourglass, turning arrows, tick, television, film, picture, play, drive, chip, memory and thermometer. The badge icons are the same family on a 12 grid.
+- A count at the end of a row, such as "+6 this week", stays text, because it sits beside a title.
+
+**Coming up.** The week is a strip of seven days with today on a soft fill, and under each day one mark per release: a ring while it is still to come, a dot once it is downloaded. Under the strip, Wide lists what is next as a timetable (when, title, then the episode or the kind of release), Tall lists the days, and Large adds posters. The tile has a calendar on its plate and no tint, dot or pill.
+
+**When something is wrong.** A tile never turns into an error page.
+
+| State                            | How it looks                                                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Old data                         | The last answer stays in the faintest text colour, which still keeps 4.5:1. Posters, bars, discs, dials and lines fade, icons stop moving, and a clock with the age follows the view's name. |
+| A refused key, an unknown answer | One line with a ring where the data would be, for the admin only. On Small the ring takes the badge's place. A member sees a plain tile.                                                     |
+| Loading                          | Soft shapes that breathe slowly, in the shape of what will come: lines for rows, discs for stats. No spinner.                                                                                |
+| Nobody watching                  | Jellyfin's Now playing becomes Recently added and its badge goes                                                                                                                             |
+
+**The form.** A tile's settings gain one group: the app, preselected from the icon; the API key, which turns into "Key saved" with Replace once a check passes; the check's result in one line; the view, when the app has more than one; and Immich's switch for "On this day". The + tile first asks whether to add an app or Coming up.
 
 ## Header and search
 
@@ -75,6 +118,8 @@ What moves:
 - **Edit mode.** Edit turns into Done with a tick that draws itself, the search fades into a hint, and the minus badges pop in one after another.
 - **Dialogs and messages.** A dialog rises and its fields follow one by one. On a phone it is a sheet on the bottom edge that scrolls inside when its fields need more room. A message that changes fades to the new one.
 - **Status.** When an app changes state, a ring spreads once from its dot. A dot that is down repeats it slowly.
+- **Connected tiles.** A ring draws itself up to its share when it appears and glides when the share changes. A live number that changes settles in from just below. When the page arrives, a tile's stats follow it in one after another. Rings are the one more place, after the drawn tick and the house's door, where a stroke is animated; each is under 160px across.
+- **Icons that count.** Only an icon that shows something happening now loops, slowly: the badge icon on a Small tile, the hourglass and the turning arrows. Under the pointer, every stat icon on the card plays one small move of its own, one after another: the tick redraws, the aerial wags, the film advances a frame, the sun comes up, the play mark pops, the drive's lights and the memory's cells blink in turn, the chip's core pops and the mercury climbs. None of it plays in edit mode or on old data, and a touch screen has no hover, so there the icons move only on arrival and in their loops.
 - **Theme.** Light and dark cross-fade.
 
 ## Logo
@@ -100,5 +145,6 @@ It moves in four ways. It assembles when the page arrives: the tall tile grows, 
 
 - Text keeps a contrast of at least 4.5:1 on the surfaces it is used on, in both themes.
 - Status never depends on colour alone: a dot that is down is a ring, every dot carries its state as text for screen readers, and the Large tile says it in words.
+- A connected tile's marks are shaped as well as coloured, its badge carries what it counts as text for screen readers, and a dial's number is always written beside it or inside it.
 - Keyboard focus shows as a 2px ring in the accent colour.
 - All motion stops when the device asks for less motion.
