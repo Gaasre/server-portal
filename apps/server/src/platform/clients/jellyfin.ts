@@ -55,6 +55,8 @@ export function createJellyfinClient(o: ClientOptions) {
     headers: { Authorization: `MediaBrowser Token="${o.key}"` },
   });
   return {
+    image: call.image,
+
     async about() {
       const info = await call('System/Info', Info, { own: true });
       return { version: info.Version, server: info.ServerName };

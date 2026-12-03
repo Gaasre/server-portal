@@ -14,6 +14,8 @@ const Memory = z.object({
 export function createImmichClient(o: ClientOptions) {
   const call = restApi({ http: o.http, url: o.url, headers: { 'x-api-key': o.key } });
   return {
+    image: call.image,
+
     /** The version and the photo count. Asking for statistics proves the key is an admin's. */
     async about() {
       const about = await call('api/server/about', About, { own: true });

@@ -6,4 +6,5 @@ export const sonarr: IntegrationServerPart = {
     const about = await createSonarrClient({ http, ...t }).about();
     return `Sonarr ${short(about.version)}`;
   },
+  image: ({ http }, t, path) => createSonarrClient({ http, ...t }).image(path),
 };

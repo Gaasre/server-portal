@@ -6,4 +6,5 @@ export const immich: IntegrationServerPart = {
     const about = await createImmichClient({ http, ...t }).about();
     return `Immich ${short(about.version)}, ${about.photos.toLocaleString('en')} photos`;
   },
+  image: ({ http }, t, path) => createImmichClient({ http, ...t }).image(path),
 };
