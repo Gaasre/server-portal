@@ -3,12 +3,12 @@ import {
   type AppProblem as AppProblemKind,
   type AppSettings,
   connectionUrl,
+  type IntegrationId,
   integrations,
   type Widget,
 } from '@server-portal/contract';
 import { eq } from 'drizzle-orm';
-import type { ClientDeps } from '../../integrations/part.ts';
-import { integrationParts } from '../../integrations/registry.ts';
+import type { ClientDeps, IntegrationServerPart } from '../../integrations/part.ts';
 import { AppProblem } from '../../platform/app-http.ts';
 import type { Db } from '../../platform/db.ts';
 import { widgetSecret } from './tables.ts';
@@ -23,13 +23,27 @@ const WORDS: Record<AppProblemKind, (app: string) => string> = {
 };
 
 /** Connected tiles' keys, and the check that a key works before anything is saved. */
-export function createConnections(deps: { db: Db; clients: ClientDeps }) {
+export function createConnections(deps: {
+  db: Db;
+  clients: ClientDeps;
+  parts: Record<IntegrationId, IntegrationServerPart>;
+}) {
   const { db } = deps;
   const keyOf = (widgetId: string) =>
     db.select().from(widgetSecret).where(eq(widgetSecret.widgetId, widgetId)).get()?.apiKey ?? null;
 
   return {
     keyOf,
+
+    /** Every saved key, by widget. For the server's own use only. */
+    keys: () =>
+      new Map(
+        db
+          .select()
+          .from(widgetSecret)
+          .all()
+          .map((r) => [r.widgetId, r.apiKey]),
+      ),
 
     /** Marks the widgets that have a key saved. The key itself never leaves the server. */
     withKeyFlags<W extends Widget>(widgets: W[]): W[] {
@@ -63,7 +77,7 @@ export function createConnections(deps: { db: Db; clients: ClientDeps }) {
         next.apiKey === undefined;
       if (same) return undefined;
       try {
-        return await integrationParts[c.integration].check(deps.clients, { url, key });
+        return await deps.parts[c.integration].check(deps.clients, { url, key });
       } catch (err) {
         if (!(err instanceof AppProblem)) throw err;
         const message = WORDS[err.kind](integrations[c.integration].name);

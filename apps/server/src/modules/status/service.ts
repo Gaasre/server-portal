@@ -17,6 +17,8 @@ export function createStatus(deps: { probe: HttpProbe; targets: () => StatusTarg
   // The address each result must come from. A check that finishes after its tile
   // changed or went away is dropped instead of overwriting a newer answer.
   const current = new Map<string, string>();
+  // When a connected tile's own data call last said whether its app answers.
+  const reported = new Map<string, number>();
 
   async function check(target: StatusTarget) {
     const code = await deps.probe(target.url);
@@ -35,14 +37,16 @@ export function createStatus(deps: { probe: HttpProbe; targets: () => StatusTarg
       if (!ids.has(id)) {
         current.delete(id);
         results.delete(id);
+        reported.delete(id);
       }
     }
     for (const t of targets) current.set(t.id, t.url);
+    const due = targets.filter((t) => Date.now() - (reported.get(t.id) ?? 0) >= EVERY_MS);
     let next = 0;
     const worker = async () => {
-      while (next < targets.length) await check(targets[next++]!);
+      while (next < due.length) await check(due[next++]!);
     };
-    await Promise.all(Array.from({ length: Math.min(AT_ONCE, targets.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, due.length) }, worker));
   }
 
   /** Checks one widget right away, after it was added or its links changed. Never throws. */
@@ -81,8 +85,19 @@ export function createStatus(deps: { probe: HttpProbe; targets: () => StatusTarg
     return () => clearInterval(timer);
   }
 
+  /**
+   * A connected tile's data call doubles as its check: the round skips a tile that
+   * reported in the last minute. Only a tile with its check on shows a status.
+   */
+  function report(id: string, up: boolean) {
+    if (!current.has(id)) return;
+    reported.set(id, Date.now());
+    results.set(id, { id, status: up ? 'up' : 'down', checkedAt: Date.now() });
+  }
+
   return {
     list: () => [...results.values()],
+    report,
     runRound,
     checkOne,
     start,

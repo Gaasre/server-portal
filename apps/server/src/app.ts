@@ -1,7 +1,10 @@
 import { RPCHandler } from '@orpc/server/fetch';
 import { ResponseHeadersPlugin, SimpleCsrfProtectionHandlerPlugin } from '@orpc/server/plugins';
+import { connectionUrl, type IntegrationId } from '@server-portal/contract';
 import { Hono } from 'hono';
 import type { Config } from './config.ts';
+import type { IntegrationServerPart } from './integrations/part.ts';
+import { integrationParts } from './integrations/registry.ts';
 import { createAuth } from './modules/auth/auth.ts';
 import { guards } from './modules/auth/middleware.ts';
 import { authRoutes } from './modules/auth/routes.ts';
@@ -12,6 +15,8 @@ import { createConnections } from './modules/connections/service.ts';
 import { iconsRouter } from './modules/icons/router.ts';
 import { iconRoutes } from './modules/icons/routes.ts';
 import { createIcons } from './modules/icons/service.ts';
+import { createLive } from './modules/live/hub.ts';
+import { liveRouter } from './modules/live/router.ts';
 import { meRouter } from './modules/me/router.ts';
 import { membersRouter } from './modules/members/router.ts';
 import { setupRouter } from './modules/setup/router.ts';
@@ -20,6 +25,7 @@ import { createStatus } from './modules/status/service.ts';
 import { systemRouter } from './modules/system/router.ts';
 import { type AppHttp, createAppHttp } from './platform/app-http.ts';
 import { createTrueNasSocket, type TrueNasSocket } from './platform/clients/truenas-socket.ts';
+import { type Clock, realClock } from './platform/clock.ts';
 import type { Db } from './platform/db.ts';
 import { createHttpProbe, type HttpProbe } from './platform/http-probe.ts';
 import type { IconCatalog } from './platform/icon-catalog.ts';
@@ -46,6 +52,10 @@ export type Deps = {
   /** How connected tiles reach their apps, and TrueNAS's socket. Tests hand in fakes. */
   appHttp?: AppHttp;
   trueNasSocket?: TrueNasSocket;
+  /** Integrations to use instead of the real ones. Tests hand in fakes. */
+  integrations?: Partial<Record<IntegrationId, IntegrationServerPart>>;
+  /** The clock the live hub schedules by. Tests turn one by hand. */
+  clock?: Clock;
 };
 
 /** Builds the whole server from its parts, so tests can swap any of them. */
@@ -56,10 +66,12 @@ export function createApp(deps: Deps) {
   const accounts = createAccounts(auth, db);
   const guard = guards(accounts);
   const board = createBoard(db, { onSaved: (w) => void status.checkOne(w.id) });
-  const connections = createConnections({
-    db,
-    clients: { http: deps.appHttp ?? createAppHttp(), socket: deps.trueNasSocket ?? createTrueNasSocket() },
-  });
+  const clients = {
+    http: deps.appHttp ?? createAppHttp(),
+    socket: deps.trueNasSocket ?? createTrueNasSocket(),
+  };
+  const parts = { ...integrationParts, ...deps.integrations };
+  const connections = createConnections({ db, clients, parts });
   const icons = createIcons({ db, dataDir: config.dataDir, catalog: deps.iconCatalog, log });
   const status = createStatus({
     probe: deps.probe ?? createHttpProbe(),
@@ -70,19 +82,49 @@ export function createApp(deps: Deps) {
         return url ? [{ id: w.id, url }] : [];
       }),
   });
+  const live = createLive({
+    parts,
+    clients,
+    clock: deps.clock ?? realClock,
+    log,
+    report: (id, up) => status.report(id, up),
+    targets: () => {
+      const keys = connections.keys();
+      return board.list().flatMap((w) => {
+        const c = w.settings.connection;
+        const key = keys.get(w.id);
+        const url = connectionUrl(w.settings);
+        if (!c || !key || !url) return [];
+        return [
+          {
+            id: w.id,
+            integration: c.integration,
+            view: c.view,
+            size: w.size,
+            options: c.options ?? {},
+            url,
+            key,
+          },
+        ];
+      });
+    },
+  });
 
   const router = os.router({
     system: systemRouter(deps.version),
     setup: setupRouter(accounts),
     me: meRouter(accounts, guard),
     members: membersRouter(accounts, guard),
-    ...boardRouter(board, connections, guard),
+    ...boardRouter(board, connections, guard, () => live.refresh()),
     icons: iconsRouter(icons, guard),
     status: statusRouter(status, guard),
+    live: liveRouter(live, guard),
   });
 
   const rpc = new RPCHandler(router, {
     plugins: [new SimpleCsrfProtectionHandlerPlugin(), new ResponseHeadersPlugin()],
+    // The live stream's keep-alive, well under Cloudflare's 100 s idle limit.
+    eventIteratorKeepAliveInterval: 25_000,
     interceptors: [
       async ({ next }) => {
         try {
@@ -133,9 +175,10 @@ export function createApp(deps: Deps) {
       return () => {
         clearInterval(timer);
         stopStatus();
+        live.stop();
       };
     },
   };
 
-  return { app, accounts, board, icons, status, background };
+  return { app, accounts, board, icons, status, live, background };
 }
