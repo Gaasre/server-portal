@@ -1,4 +1,4 @@
-import type { Account, Widget, WidgetStatus } from '@server-portal/contract';
+import type { Account, TileData, Widget, WidgetStatus } from '@server-portal/contract';
 import { render } from '@solidjs/web';
 import { afterEach } from 'vitest';
 import { type Api, ApiContext } from '../src/api.ts';
@@ -24,15 +24,26 @@ export const sonarr: Widget = {
   settings: { name: 'Sonarr', homeUrl: 'http://nas.local:8989', statusCheck: false },
 };
 
-/** The board page for an account, over an API that answers with these widgets and statuses, and any other calls given. */
+/** A live stream that sends these tiles' data, then stays open. */
+async function* stream(tiles: TileData[]) {
+  yield* tiles;
+  await new Promise(() => {});
+}
+
+/** The board page for an account, over an API that answers with these widgets, statuses and live data, and any other calls given. */
 export function renderBoard(
   role: Account['role'],
   widgets: Widget[] = [jellyfin],
-  { statuses = [], calls = {} }: { statuses?: WidgetStatus[]; calls?: object } = {},
+  {
+    statuses = [],
+    live = [],
+    calls = {},
+  }: { statuses?: WidgetStatus[]; live?: TileData[]; calls?: object } = {},
 ) {
   const api = {
     board: { get: async () => ({ widgets }) },
     status: { list: async () => statuses },
+    live: { watch: async () => stream(live) },
     ...calls,
   } as unknown as Api;
   const account: Account = { id: 'a1', name: 'Sam', email: 'sam@example.com', role };

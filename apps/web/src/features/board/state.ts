@@ -24,10 +24,11 @@ export function createBoardState(api: Api, hooks: { onSaved?: () => void } = {})
       const w = b.widgets.find((x) => x.id === input.id);
       if (w) w.settings = input.settings;
     });
-    await api.widgets.update(input);
+    const saved = await api.widgets.update(input);
     hooks.onSaved?.();
     yield;
     refresh(board);
+    return saved;
   });
 
   const resize = action(async function* (id: string, size: Size) {

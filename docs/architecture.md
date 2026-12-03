@@ -188,7 +188,7 @@ The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `imm
 - **The address** is the API address when set, else the home link, else the internet link.
 - **Keys** live in the `widget_secret` table, one row per tile, removed with their tile by the hourly sweep. `board.get` returns only `keySaved: true`. `widgets.create` and `widgets.update` take a write-only `apiKey`: a string sets it, `null` removes it, and leaving it out keeps it.
 - **The check on save.** When the connection or the key changes, `widgets.create` and `widgets.update` call the client's `about()` before writing. A problem refuses the write with that problem; success returns a one-line summary, such as "Sonarr 4.0, 132 series", for the form to show. There is no separate check procedure, so no script can store a bad key either.
-- **The guess.** The settings form preselects the integration from the tile's catalog icon name, then its name. That table lives in the web part; the server never guesses.
+- **The guess.** The settings form preselects the integration from the tile's name, such as Sonarr for "Sonarr" or "TV (Sonarr)". Each web part holds its own pattern; the server never guesses.
 
 ### The live stream
 
@@ -332,8 +332,8 @@ The v1 list, one behavior per test:
 Connected tiles add, with sample replies trimmed to the fields used and only `example.com` and `nas.local` addresses:
 
 - **Clients:** each client turns its sample replies into what the views need; a 401 becomes `refused` and a timeout `unreachable`.
-- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404.
-- **Web:** each integration's view draws at all four sizes from fake data.
+- **Server:** a saved key never comes back from `board.get`; a bad key refuses the save; an http address for TrueNAS is refused; a member's `live.act` is refused; a stream gets a tile's data once and again only when it changes; a failing app keeps its last data and backs off; an image is fetched from its app once and then served from the cache; a forged image reference gets a 404; a queue with a running download is asked about again after 10 seconds; a movie comes up for the release that falls in the week.
+- **Web:** a connected tile shows what its app sends; a tile whose app stopped answering keeps its data and says how old it is.
 - **End to end:** connect a tile to a fake Sonarr served by the test, and see its badge.
 
 ## Decision records

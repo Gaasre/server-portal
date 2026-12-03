@@ -1,0 +1,198 @@
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
+import styles from './kit.module.css';
+
+/** The pieces every connected view is drawn from. They take their colour from the tile's `--mark`. */
+
+/** Rows: a title and one quiet line each. A row that does not fit whole is left out. */
+export function Rows(props: { children: JSX.Element; airy?: boolean }) {
+  return <ul class={[styles.rows, { [styles.airy]: props.airy }]}>{props.children}</ul>;
+}
+
+export type RowProps = {
+  title: string;
+  /** Quieter words after the title, such as "S02 E07". */
+  aside?: string;
+  /** The quiet line under the title. */
+  line?: JSX.Element;
+  /** Progress from 0 to 1, drawn as a bar with words after it. */
+  bar?: { value: number; text: string };
+  /** Leaves room for a poster: its address, or null for a stand-in. Left out for no poster. */
+  poster?: string | null;
+  /** A day in the left gutter, shown on the first row of each day. */
+  day?: string;
+  end?: JSX.Element;
+};
+
+/** One row. Rows are not links: the tile's pill opens the app. */
+export function Row(props: RowProps) {
+  return (
+    <li class={styles.row}>
+      <Show when={props.day !== undefined}>
+        <span class={styles.day}>{props.day}</span>
+      </Show>
+      <Show when={props.poster !== undefined}>
+        <Poster src={props.poster ?? null} title={props.title} />
+      </Show>
+      <div class={styles.main}>
+        <p class={styles.title}>
+          {props.title}
+          <Show when={props.aside}>
+            <span>{props.aside}</span>
+          </Show>
+        </p>
+        <Show when={props.line}>
+          <p class={styles.line}>{props.line}</p>
+        </Show>
+        <Show when={props.bar}>
+          {(bar) => (
+            <p class={styles.bar}>
+              <Meter value={bar().value} />
+              <span>{bar().text}</span>
+            </p>
+          )}
+        </Show>
+      </div>
+      <Show when={props.end}>
+        <span class={styles.end}>{props.end}</span>
+      </Show>
+    </li>
+  );
+}
+
+/** A count at the end of a row, such as "+4 this week". It stays text, because it sits beside a title. */
+export const More = (props: { count: number; word: string; plus?: boolean }) => (
+  <>
+    <b>
+      {props.plus ? '+' : ''}
+      {props.count}
+    </b>{' '}
+    {props.word}
+  </>
+);
+
+/** A small poster the portal serves. Until it loads, or without one, a soft card with the title's first letter. */
+export function Poster(props: { src: string | null; title: string }) {
+  const [failed, setFailed] = createSignal(false);
+  const letter = () =>
+    props.title
+      .replace(/^(The|A|An) /, '')
+      .charAt(0)
+      .toUpperCase();
+  return (
+    <span class={styles.poster} role="img" aria-label={props.title}>
+      <i aria-hidden="true">{letter()}</i>
+      <Show when={props.src && !failed()}>
+        <img src={props.src ?? ''} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      </Show>
+    </span>
+  );
+}
+
+/** Progress: a soft track and a fill that only slides. */
+export const Meter = (props: { value: number }) => (
+  <span class={styles.meter} role="img" aria-label={`${Math.round(props.value * 100)}%`}>
+    <i style={{ '--p': String(Math.min(1, Math.max(0, props.value))) }} />
+  </span>
+);
+
+/** Downloaded. A state is shaped as well as coloured. */
+export const Tick = () => (
+  <svg class={styles.tick} viewBox="0 0 24 24" role="img" aria-label="Downloaded">
+    <path d="m5.5 12.6 4.3 4.3 8.7-9.6" />
+  </svg>
+);
+
+/** A ring that waits: something needs a look. */
+export const Ring = () => <i class={styles.ring} aria-hidden="true" />;
+
+/** One calm line where the data would be, such as "Sonarr refused the key". */
+export const Note = (props: { children: JSX.Element }) => (
+  <p class={styles.note}>
+    <Ring />
+    <span>{props.children}</span>
+  </p>
+);
+
+/** A view with nothing to show right now, such as an empty queue. */
+export const Quiet = (props: { children: JSX.Element }) => <p class={styles.quiet}>{props.children}</p>;
+
+/** Soft shapes that breathe while the first answer is on its way: lines for rows. */
+export const Waiting = (props: { lines: number }) => (
+  <div class={styles.waiting} role="img" aria-label="Loading">
+    <For each={Array.from({ length: props.lines })}>
+      {() => (
+        <>
+          <i />
+          <i />
+        </>
+      )}
+    </For>
+  </div>
+);
+
+/** The clock before a view's age when its data is old. */
+export const ClockGlyph = () => (
+  <svg
+    class={styles.clock}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+export type BadgeKind = 'today' | 'down' | 'gap';
+
+/** The glyph in a Small tile's badge says what the number counts. One part of it moves, slowly. */
+export function BadgeGlyph(props: { kind: BadgeKind }) {
+  return (
+    <svg
+      class={[styles.badgeGlyph, styles[props.kind]]}
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {props.kind === 'today' ? (
+        <>
+          <rect x="1.5" y="2.25" width="9" height="8.25" rx="2.4" />
+          <path d="M4 1v2M8 1v2" />
+          <circle class={styles.moves} cx="6" cy="6.9" r="1.15" fill="currentColor" stroke="none" />
+        </>
+      ) : props.kind === 'down' ? (
+        <>
+          <path d="M2.25 10.5h7.5" />
+          <path class={styles.moves} d="M6 1.25v6M3.4 4.9 6 7.5l2.6-2.6" />
+        </>
+      ) : (
+        <circle class={styles.moves} cx="6" cy="6" r="4.4" stroke-dasharray="3.46 3.46" />
+      )}
+    </svg>
+  );
+}
+
+/** A Small tile's count: a glyph that says what it counts, then the number. */
+export const Badge = (props: { kind: BadgeKind; count: number; label: string }) => (
+  <span class={styles.badge} title={props.label}>
+    <BadgeGlyph kind={props.kind} />
+    <b aria-hidden="true">{props.count}</b>
+    <span class="sr-only">{props.label}</span>
+  </span>
+);
+
+/** On a Small tile, the ring takes the badge's place when the admin has something to fix. */
+export const BadgeRing = (props: { label: string }) => (
+  <span class={[styles.badge, styles.badgeRing]} title={props.label}>
+    <Ring />
+    <span class="sr-only">{props.label}</span>
+  </span>
+);

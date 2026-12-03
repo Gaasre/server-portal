@@ -1,4 +1,13 @@
-import { findByRole, findByText, fireEvent, getByRole, queryByRole, waitFor } from '@testing-library/dom';
+import type { Widget } from '@server-portal/contract';
+import {
+  findByRole,
+  findByText,
+  fireEvent,
+  getByRole,
+  getByText,
+  queryByRole,
+  waitFor,
+} from '@testing-library/dom';
 import { describe, expect, test, vi } from 'vitest';
 import { jellyfin, renderBoard, sonarr } from './render.tsx';
 
@@ -64,5 +73,41 @@ describe('search', () => {
       'https://jellyfin.example.com',
     ]);
     open.mockRestore();
+  });
+});
+
+describe('connected tiles', () => {
+  const queue: Widget = {
+    ...sonarr,
+    size: 'wide',
+    keySaved: true,
+    settings: { ...sonarr.settings, connection: { integration: 'sonarr', view: 'queue' } },
+  };
+  const download = {
+    id: 7,
+    title: 'Kestrel',
+    episode: { season: 1, number: 3 },
+    state: 'downloading',
+    progress: 0.6,
+    eta: null,
+    quality: '1080p',
+    poster: null,
+  };
+
+  test('a connected tile shows what its app sends', async () => {
+    const data = { total: 3, items: [download] };
+    renderBoard('member', [queue], { live: [{ id: queue.id, view: 'queue', data, at: Date.now() }] });
+    expect(await findByText(document.body, 'Kestrel')).toBeTruthy();
+    expect(getByText(document.body, 'S01 E03')).toBeTruthy();
+  });
+
+  test('a tile whose app stopped answering keeps its data and says how old it is', async () => {
+    const data = { total: 1, items: [download] };
+    const at = Date.now() - 12 * 60_000;
+    renderBoard('member', [queue], {
+      live: [{ id: queue.id, view: 'queue', data, at, problem: 'unreachable' }],
+    });
+    expect(await findByText(document.body, '12 min ago')).toBeTruthy();
+    expect(getByText(document.body, 'Kestrel')).toBeTruthy();
   });
 });

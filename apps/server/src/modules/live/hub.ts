@@ -60,6 +60,7 @@ export function createLive(deps: {
 
   const tile = (id: string, j: Job): TileData => ({
     id,
+    view: j.target.view,
     data: j.data ?? null,
     at: j.at,
     ...(j.problem ? { problem: j.problem } : {}),
