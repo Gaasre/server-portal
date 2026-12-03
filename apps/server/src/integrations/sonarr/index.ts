@@ -1,7 +1,7 @@
 import type { ArrItem } from '@server-portal/contract';
 import { createSonarrClient, type SonarrEpisode } from '../../platform/clients/sonarr.ts';
-import { comingUp, missing, posters, queue, TAKE, week } from '../arr.ts';
-import { type IntegrationServerPart, short } from '../part.ts';
+import { comingUp, missing, queue, TAKE, week } from '../arr.ts';
+import { type IntegrationServerPart, posters, short } from '../part.ts';
 
 export const sonarr: IntegrationServerPart = {
   async check({ http }, t) {

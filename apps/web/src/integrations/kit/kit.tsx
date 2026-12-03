@@ -4,9 +4,16 @@ import styles from './kit.module.css';
 
 /** The pieces every connected view is drawn from. They take their colour from the tile's `--mark`. */
 
-/** Rows: a title and one quiet line each. A row that does not fit whole is left out. */
-export function Rows(props: { children: JSX.Element; airy?: boolean }) {
-  return <ul class={[styles.rows, { [styles.airy]: props.airy }]}>{props.children}</ul>;
+/**
+ * Rows: a title and one quiet line each. A row that does not fit whole is left out. Airy rows
+ * sit further apart; roomy rows also get larger posters, for rows of three lines.
+ */
+export function Rows(props: { children: JSX.Element; airy?: boolean; roomy?: boolean }) {
+  return (
+    <ul class={[styles.rows, { [styles.airy]: props.airy, [styles.roomy]: props.roomy }]}>
+      {props.children}
+    </ul>
+  );
 }
 
 export type RowProps = {
@@ -15,8 +22,8 @@ export type RowProps = {
   aside?: string;
   /** The quiet line under the title. */
   line?: JSX.Element;
-  /** Progress from 0 to 1, drawn as a bar with words after it. */
-  bar?: { value: number; text: string };
+  /** Progress from 0 to 1, drawn as a bar with words after it, and something before it, such as who. */
+  bar?: { value: number; text?: string; lead?: JSX.Element };
   /** Leaves room for a poster: its address, or null for a stand-in. Left out for no poster. */
   poster?: string | null;
   /** A day in the left gutter, shown on the first row of each day. */
@@ -47,8 +54,11 @@ export function Row(props: RowProps) {
         <Show when={props.bar}>
           {(bar) => (
             <p class={styles.bar}>
+              {bar().lead}
               <Meter value={bar().value} />
-              <span>{bar().text}</span>
+              <Show when={bar().text}>
+                <span>{bar().text}</span>
+              </Show>
             </p>
           )}
         </Show>
@@ -71,8 +81,11 @@ export const More = (props: { count: number; word: string; plus?: boolean }) => 
   </>
 );
 
-/** A small poster the portal serves. Until it loads, or without one, a soft card with the title's first letter. */
-export function Poster(props: { src: string | null; title: string }) {
+/**
+ * A poster the portal serves. Until it loads, or without one, a soft card with the title's
+ * first letter, or on a big poster the whole title.
+ */
+export function Poster(props: { src: string | null; title: string; big?: boolean }) {
   const [failed, setFailed] = createSignal(false);
   const letter = () =>
     props.title
@@ -80,14 +93,27 @@ export function Poster(props: { src: string | null; title: string }) {
       .charAt(0)
       .toUpperCase();
   return (
-    <span class={styles.poster} role="img" aria-label={props.title}>
-      <i aria-hidden="true">{letter()}</i>
+    <span class={[styles.poster, { [styles.big]: props.big }]} role="img" aria-label={props.title}>
+      <i aria-hidden="true">{props.big ? props.title : letter()}</i>
       <Show when={props.src && !failed()}>
         <img src={props.src ?? ''} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
       </Show>
     </span>
   );
 }
+
+/** A wall of posters: four across, two rows, or one on a low tile. */
+export const Wall = (props: { items: { id: string; title: string; poster: string | null }[] }) => (
+  <ul class={styles.wall}>
+    <For each={props.items} keyed={(i) => i.id}>
+      {(i) => (
+        <li>
+          <Poster src={i().poster} title={i().title} big />
+        </li>
+      )}
+    </For>
+  </ul>
+);
 
 /** Progress: a soft track and a fill that only slides. */
 export const Meter = (props: { value: number }) => (
@@ -147,7 +173,7 @@ export const ClockGlyph = () => (
   </svg>
 );
 
-export type BadgeKind = 'today' | 'down' | 'gap' | 'wait';
+export type BadgeKind = 'today' | 'down' | 'gap' | 'wait' | 'play';
 
 /** Each badge glyph on a 12 grid. The part marked `moves` loops. */
 const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
@@ -170,6 +196,13 @@ const BADGE_GLYPHS: Record<BadgeKind, () => JSX.Element> = {
       <path d="M3 1.5h6M3 10.5h6" />
       <path d="M3.75 1.5c0 2.7 4.5 2.9 4.5 4.5s-4.5 1.8-4.5 4.5M8.25 1.5c0 2.7-4.5 2.9-4.5 4.5s4.5 1.8 4.5 4.5" />
     </g>
+  ),
+  play: () => (
+    <>
+      <path class={styles.moves} d="M2.25 10.25v-5" />
+      <path class={styles.moves} d="M6 10.25v-8.5" />
+      <path class={styles.moves} d="M9.75 10.25v-3.5" />
+    </>
   ),
 };
 

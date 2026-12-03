@@ -70,6 +70,11 @@ export function AppTile(props: TileProps<'app'>) {
     const v = shown();
     return v?.state === 'note' ? v.text : undefined;
   };
+  const label = () => {
+    const view = connected()?.view;
+    const d = data();
+    return d && view?.name ? view.name(d.data) : view?.label;
+  };
   const badge = () => {
     const d = data();
     return d ? connected()?.view.badge(d.data, props.now) : null;
@@ -130,7 +135,7 @@ export function AppTile(props: TileProps<'app'>) {
           }
         >
           <p class={styles.view}>
-            <span>{connected()?.view.label}</span>
+            <span>{label()}</span>
             <Show when={shown()?.state === 'stale' && data()}>
               {(d) => (
                 <span class={styles.age}>
@@ -140,9 +145,7 @@ export function AppTile(props: TileProps<'app'>) {
               )}
             </Show>
           </p>
-          <p class={styles.headline}>
-            {data() ? connected()?.view.line(data()?.data, props.now) : connected()?.view.label}
-          </p>
+          <p class={styles.headline}>{data() ? connected()?.view.line(data()?.data, props.now) : label()}</p>
         </Show>
       </div>
       <Show when={props.size !== 'small' && shown()}>

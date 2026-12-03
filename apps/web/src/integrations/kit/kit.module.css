@@ -19,6 +19,14 @@
   row-gap: 13px;
 }
 
+.roomy {
+  row-gap: 14px;
+}
+
+.roomy .poster {
+  --pw: 38px;
+}
+
 .row {
   flex: none;
   width: 100%;
@@ -80,7 +88,7 @@
   min-height: 16px;
 }
 
-.bar > :first-child {
+.bar > .meter {
   flex: 1 1 0;
 }
 
@@ -131,6 +139,62 @@
   height: 100%;
   object-fit: cover;
   animation: appear var(--dur-base) var(--ease);
+}
+
+/* A big poster's stand-in shows the whole title at its foot. */
+.big {
+  border-radius: 9px;
+  place-items: end start;
+}
+
+.big i {
+  padding: 0 6px 7px 8px;
+  font-size: var(--text-label);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-name);
+  overflow-wrap: anywhere;
+}
+
+/* A wall of posters: four across and two rows, or one row on a low tile. */
+.wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: hidden;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.wall li {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.wall li:nth-child(n + 9) {
+  display: none;
+}
+
+.wall .poster {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+@container (max-height: 300px) {
+  .wall {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .wall li:nth-child(n + 5) {
+    display: none;
+  }
 }
 
 /* Progress: a soft track and a fill that only slides. */
@@ -283,6 +347,22 @@
 
 .wait .moves {
   animation-name: flip;
+}
+
+/* Three level bars that rise and fall, each a beat after the last. */
+.play .moves {
+  transform-origin: 50% 100%;
+  animation-name: level;
+  animation-direction: alternate;
+  animation-duration: calc(var(--dur-slow) * 1.5);
+}
+
+.play .moves:nth-child(2) {
+  animation-delay: calc(var(--dur-slow) * -1);
+}
+
+.play .moves:nth-child(3) {
+  animation-delay: calc(var(--dur-slow) * -2);
 }
 
 /* Stats: a glyph on a soft disc in the tile's tint, the number, and its word under it. */
@@ -537,5 +617,11 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes level {
+  to {
+    transform: scaleY(0.45);
   }
 }

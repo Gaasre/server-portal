@@ -1,5 +1,5 @@
 import type { ArrDownload, ArrItem, ArrViews } from '@server-portal/contract';
-import type { Detail, LoadContext, Loaded } from './part.ts';
+import type { Detail, Loaded } from './part.ts';
 
 /** The rules Sonarr's and Radarr's views share: how many rows each size shows, and when to ask again. */
 
@@ -16,10 +16,6 @@ export const TAKE = {
 export function week(now: number): [Date, Date] {
   return [new Date(now - DAY), new Date(now + 8 * DAY)];
 }
-
-/** Posters go only to the sizes that show them: Wide and Large. */
-export const posters = (ctx: LoadContext) => (path: string | null) =>
-  path && (ctx.detail === 'line' || ctx.detail === 'full') ? ctx.image(path) : null;
 
 const loaded = <V extends keyof ArrViews>(data: ArrViews[V], nextMs: number): Loaded => ({ data, nextMs });
 

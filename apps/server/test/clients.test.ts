@@ -274,6 +274,8 @@ describe('app clients', () => {
         device: 'Living room TV',
         paused: false,
         progress: 0.25,
+        position: 900_000,
+        runtime: 3_600_000,
         item: {
           id: 'e1',
           kind: 'episode',

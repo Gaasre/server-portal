@@ -25,4 +25,5 @@ export type AppProblem = z.infer<typeof AppProblem>;
 export const ApiKey = z.string().trim().min(1, 'Paste the API key.').max(512, 'That key is too long.');
 
 export * from './arr.ts';
+export * from './jellyfin.ts';
 export * from './overseerr.ts';

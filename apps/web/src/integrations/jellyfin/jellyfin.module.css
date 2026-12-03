@@ -1,0 +1,22 @@
+/* Who watches: a small play or pause mark, then the name. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.who svg {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  fill: currentColor;
+}
+
+.quiet {
+  margin-inline-start: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -35,6 +35,14 @@ export function dayName(at: number, now: number) {
 /** "Today", "Fri", "Sat": short enough for a gutter or a second line. */
 export const dayShort = (at: number, now: number) => (dayOf(at, now) === 0 ? 'Today' : weekdayFmt.format(at));
 
+/** When something was added: "Today", "Yesterday", "Tue" within the week, then "26 Nov". */
+export function dayAgo(at: number, now: number) {
+  const d = dayOf(at, now);
+  if (d === 0) return 'Today';
+  if (d === -1) return 'Yesterday';
+  return d > -7 ? weekdayFmt.format(at) : dateFmt.format(at);
+}
+
 /** "21:00". */
 export const clock = (at: number) => clockFmt.format(at);
 
