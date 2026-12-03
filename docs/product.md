@@ -100,18 +100,18 @@ Each connected tile shows one view, and its size decides how much of that view f
 | Sonarr    | Queue                     | Badge: downloads running       | The first download with its progress, then "+2 more"     | Up to 4 downloads with progress and time left                                      | Up to 6, with posters, quality and time left                                            |
 | Sonarr    | Missing                   | Badge: missing episodes        | The count and the latest missing episode                 | The latest 5 missing                                                               | The latest missing, with posters and air dates                                          |
 | Radarr    | Coming up, Queue, Missing | As Sonarr, for movies          | As Sonarr                                                | As Sonarr                                                                          | As Sonarr; Coming up says whether a date is in cinemas, digital or on disc              |
-| Overseerr | Requests                  | Badge: pending requests        | "3 pending · 2 processing · 1 available"                 | The latest 4 requests: title, who asked, status. Approve and Decline for the admin | The latest requests with posters, pending first, with Approve and Decline for the admin |
-| Bazarr    | Missing subtitles         | Badge: items missing subtitles | "8 episodes · 3 movies"                                  | The latest 5 wanted, with their missing languages                                  | Episodes and movies side by side, with their missing languages                          |
+| Overseerr | Requests                  | Badge: pending requests        | Counts of pending, processing and available requests     | The latest 4 requests: title, who asked, status. Approve and Decline for the admin | The latest requests with posters, pending first, with Approve and Decline for the admin |
+| Bazarr    | Missing subtitles         | Badge: items missing subtitles | Counts of episodes and movies missing subtitles          | The latest 5 wanted, with their missing languages                                  | Episodes and movies side by side, with their missing languages                          |
 | Jellyfin  | Now playing               | Badge: streams playing         | One stream: who, what and progress, then "+1 more"       | Up to 3 streams                                                                    | Streams with poster, who, device and progress                                           |
 | Jellyfin  | Recently added            | No badge                       | The latest item                                          | The latest 5                                                                       | A poster wall of the latest items                                                       |
-| Immich    | Library                   | No badge                       | Photos, videos and space used                            | The same, with a bar for space                                                     | The same, or an "On this day" photo when it is turned on                                |
-| TrueNAS   | Server                    | Badge: active alerts           | CPU, memory and temperature, each with a small live line | Adds each pool's space and health                                                  | Adds the alerts, app updates waiting and uptime                                         |
+| Immich    | Library                   | No badge                       | Photos, videos and space used                            | The same, with space used as one dial                                              | The same, or an "On this day" photo when it is turned on                                |
+| TrueNAS   | Server                    | Badge: active alerts           | CPU, memory and temperature, each as a live dial         | Adds each pool's space and health                                                  | Adds a live line under each reading, the alerts, app updates waiting and uptime         |
 
-A badge shows only when its count is above zero. When nobody is watching, Jellyfin's Now playing shows recently added instead, so the tile is never blank. Rows inside a view are not links: the pill opens the app.
+A badge shows only when its count is above zero. When nobody is watching, Jellyfin's Now playing shows recently added instead, so the tile is never blank. Rows inside a view are not links: the pill opens the app. A count is drawn as a small dial with its own icon, never left as bare text: [design.md](design.md#connected-tiles) says how.
 
 ### Coming up
 
-Coming up is a week of Sonarr episodes and Radarr movies in one calendar, and the one addition that is not an app tile. It reads from the Sonarr and Radarr tiles already connected on the board, so it needs no key of its own, and it has no links. The admin adds it from the + tile, next to adding an app. Small shows today's count, Wide the next 3 items, Tall the next 7 days as a list, and Large the next 7 days with posters.
+Coming up is a week of Sonarr episodes and Radarr movies in one calendar, and the one addition that is not an app tile. It reads from the Sonarr and Radarr tiles already connected on the board, so it needs no key of its own, and it has no links. The admin adds it from the + tile, next to adding an app. Small shows today's count. Every larger size draws the week as a strip of seven days with a mark for each release: Wide adds the next 2 items, Tall the next 7 days as a list, and Large the next 7 days with posters.
 
 ### Actions and who sees what
 
@@ -162,7 +162,7 @@ Tall and Large views show small posters, and Immich's "On this day" shows one ph
 Reusable clients come first, then the wiring, one app at a time. Each wired app ships in its own release.
 
 1. The plumbing: a typed client for each of the seven apps, then keys, the connect step, the live connection and the image cache. Nothing new shows on the board yet.
-2. A design pass extends the board's look to every view at every size, in light and dark.
+2. A design pass extends the board's look to every view at every size, in light and dark. Its result is in [design.md](design.md#connected-tiles).
 3. Sonarr and Radarr, then Overseerr, Jellyfin, TrueNAS, Immich and Bazarr, then Coming up.
 
 ## Lightweight and easy to install
