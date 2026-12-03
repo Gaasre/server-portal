@@ -1,9 +1,11 @@
-import { AppSettings } from '@server-portal/contract';
+import { AppSettings, type Connection } from '@server-portal/contract';
 import { Switch, TextField } from '@server-portal/ui';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { type IconChoice, IconField } from '../../icons/IconField.tsx';
+import { guessIntegration } from '../../integrations/registry.ts';
 import type { FormProps } from '../registry.ts';
 import styles from './app.module.css';
+import { Connect } from './Connect.tsx';
 
 /** An address typed without its scheme, like nas.local:8096, means plain http. */
 const withScheme = (value: string) => {
@@ -12,7 +14,10 @@ const withScheme = (value: string) => {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `http://${v}`;
 };
 
-/** Name, home link, internet link, a description and, once added, whether to check it is up. */
+/**
+ * Name, home link, internet link, a description and, once added, whether to check it is up and
+ * which app it shows live data from.
+ */
 export function AppForm(props: FormProps<'app'>) {
   const [name, setName] = createSignal(() => props.initial?.name ?? '');
   const [home, setHome] = createSignal(() => props.initial?.homeUrl ?? '');
@@ -23,8 +28,9 @@ export function AppForm(props: FormProps<'app'>) {
     iconId: props.initial?.iconId ?? null,
     tint: props.initial?.tint ?? null,
   }));
+  const [connection, setConnection] = createSignal<Connection | undefined>(() => props.initial?.connection);
 
-  const parsed = createMemo(() =>
+  const settingsWith = (c: Connection | undefined) =>
     AppSettings.safeParse({
       name: name(),
       homeUrl: withScheme(home()),
@@ -33,8 +39,18 @@ export function AppForm(props: FormProps<'app'>) {
       iconId: icon().iconId ?? undefined,
       tint: icon().tint ?? undefined,
       statusCheck: statusCheck(),
-    }),
-  );
+      connection: c,
+    });
+  const parsed = createMemo(() => settingsWith(connection()));
+
+  /** Saves the settings as they stand with a new connection and its key. */
+  async function connect(c: Connection, apiKey: string) {
+    const next = settingsWith(c);
+    if (!next.success) throw new Error(next.error.issues[0]?.message);
+    const said = await props.connect?.(next.data, apiKey);
+    setConnection(c);
+    return said;
+  }
 
   const errors = createMemo(() => {
     const out: Record<string, string> = {};
@@ -93,6 +109,17 @@ export function AppForm(props: FormProps<'app'>) {
             Check that it is up
           </Switch>
         </div>
+      </Show>
+      <Show when={props.connect}>
+        <Connect
+          initialApp={
+            props.initial?.connection?.integration ?? guessIntegration(props.initial?.name ?? '') ?? ''
+          }
+          saved={connection()}
+          keySaved={props.keySaved ?? false}
+          connect={connect}
+          onChange={setConnection}
+        />
       </Show>
     </>
   );

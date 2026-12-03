@@ -161,6 +161,20 @@ function ChangeBody(props: {
     timer = setTimeout(save, SAVE_AFTER_MS);
   };
 
+  /** Saves at once with a new API key, and hands back what the app said. A refusal is the form's to show. */
+  const connect = async (s: Settings, apiKey: string) => {
+    clearTimeout(timer);
+    pending = undefined;
+    const saved = await props.state.update({
+      id: props.widget.id,
+      kind: props.widget.kind,
+      settings: s,
+      apiKey,
+    } as WidgetSettings);
+    lastSaved = JSON.stringify(s);
+    return saved?.checked;
+  };
+
   return (
     <>
       <Dynamic
@@ -168,6 +182,8 @@ function ChangeBody(props: {
         initial={props.widget.settings}
         onChange={changed}
         showErrors
+        connect={connect}
+        keySaved={props.state.find(props.widget.id)?.keySaved ?? false}
       />
       <div class={styles.sizeRow}>
         <span class={styles.sizeLabel}>Size</span>

@@ -1,35 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { TileData } from '@server-portal/contract';
 import type { IntegrationServerPart, LoadContext } from '../src/integrations/part.ts';
 import { AppProblem } from '../src/platform/app-http.ts';
-import type { Clock } from '../src/platform/clock.ts';
-import { testApp } from './helpers.ts';
-
-/** A clock that moves only when a test turns it. */
-function handClock() {
-  let now = 1_000_000;
-  let timers: { at: number; fn: () => void }[] = [];
-  const clock: Clock = {
-    now: () => now,
-    after(ms, fn) {
-      const timer = { at: now + ms, fn };
-      timers.push(timer);
-      return () => {
-        timers = timers.filter((t) => t !== timer);
-      };
-    },
-  };
-  /** Moves the time on, runs what fell due, and lets the jobs it started finish. */
-  async function turn(ms: number) {
-    now += ms;
-    for (const t of timers.filter((t) => t.at <= now)) {
-      timers = timers.filter((other) => other !== t);
-      t.fn();
-    }
-    await Bun.sleep(5);
-  }
-  return { clock, turn };
-}
+import { handClock, testApp, watch } from './helpers.ts';
 
 /** A portal with a fake Sonarr whose loader answers `answer()` and asks again after a minute. */
 async function portal(answer: (ctx: LoadContext) => unknown, more: Partial<IntegrationServerPart> = {}) {
@@ -56,18 +28,6 @@ async function portal(answer: (ctx: LoadContext) => unknown, more: Partial<Integ
     apiKey: 'sonarr-key',
   });
   return { t, admin, tile, loads: () => loads, turn: hand.turn };
-}
-
-/** Opens a board's stream and collects what it sends. */
-async function watch(client: Awaited<ReturnType<typeof portal>>['admin']) {
-  const stream = await client.live.watch();
-  const got: TileData[] = [];
-  // Closing the stream ends this loop with an abort, as when a tab closes.
-  (async () => {
-    for await (const tile of stream) got.push(tile);
-  })().catch(() => {});
-  await Bun.sleep(5);
-  return { got, close: () => stream.return() };
 }
 
 describe('live data', () => {

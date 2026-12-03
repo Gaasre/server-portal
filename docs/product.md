@@ -82,7 +82,7 @@ Seven apps can be connected: Sonarr, Radarr, Overseerr (and Jellyseerr and Seerr
 ### Connecting a tile
 
 - Only the admin connects a tile, in its settings. A tile that is never connected stays as it is.
-- The app type is preselected from the tile's icon or name, and the admin can change it or pick None.
+- The app type is preselected from the tile's name, and the admin can change it or pick None.
 - The admin pastes the API key and, for an app with more than one view, picks the view.
 - Saving checks the key against the app and says what it found, such as "Sonarr 4.0, 132 series". A key that fails is not saved, and the form says why: the key was refused, the app did not answer, or the address is not that app.
 - The key follows the rule in [Widgets](#widgets): it is stored in the data folder and never sent back to the browser.

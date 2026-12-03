@@ -2,13 +2,20 @@
 .tile {
   --icon: 42px;
   --icon-radius: var(--radius-icon);
+  /* What a connected view draws its bars, marks and glyphs in: the tint, leaning toward the text. */
+  --mark: var(--text-muted);
   position: absolute;
   inset: 0;
+  container-type: size;
   display: grid;
   padding: var(--tile-pad);
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-areas: "icon status" ". ." "meta meta" "links links";
+}
+
+.tile[data-tint] {
+  --mark: color-mix(in oklab, var(--tint) 46%, var(--text));
 }
 
 .tile[data-links="1"]:not([data-editing]) {
@@ -41,14 +48,22 @@
   );
 }
 
-.status {
+/* The top corner: a connected Small tile's count, then the status dot. */
+.corner {
   grid-area: status;
   justify-self: end;
   align-self: start;
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
   margin: 4px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .statusText {
@@ -356,18 +371,18 @@
 }
 
 /* Large: the status in words and both addresses under their labels. */
-.tile[data-size="large"] {
+.tile[data-size="large"]:not([data-live]) {
   --icon: 64px;
   --icon-radius: 19px;
   padding: calc(var(--tile-pad) + 4px);
 }
 
-.tile[data-size="large"] .name {
+.tile[data-size="large"]:not([data-live]) .name {
   font-size: var(--text-title);
   letter-spacing: var(--tracking-title);
 }
 
-.tile[data-size="large"] .description {
+.tile[data-size="large"]:not([data-live]) .description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -375,18 +390,18 @@
   font-size: var(--text-body);
 }
 
-.tile[data-size="large"] .statusText {
+.tile[data-size="large"]:not([data-live]) .statusText {
   display: inline;
 }
 
-.tile[data-size="large"] .links {
+.tile[data-size="large"]:not([data-live]) .links {
   height: 60px;
   margin-top: 16px;
   padding: 4px;
   border-radius: 20px;
 }
 
-.tile[data-size="large"] .links::before {
+.tile[data-size="large"]:not([data-live]) .links::before {
   top: 4px;
   bottom: 4px;
   left: 4px;
@@ -394,11 +409,11 @@
   border-radius: 16px;
 }
 
-.tile[data-size="large"][data-links="1"] .links::before {
+.tile[data-size="large"]:not([data-live])[data-links="1"] .links::before {
   width: calc(100% - 8px);
 }
 
-.tile[data-size="large"] .link {
+.tile[data-size="large"]:not([data-live]) .link {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "glyph label" "host host";
@@ -412,25 +427,210 @@
   text-align: start;
 }
 
-.tile[data-size="large"] .link svg {
+.tile[data-size="large"]:not([data-live]) .link svg {
   grid-area: glyph;
   width: 15px;
   height: 15px;
 }
 
-.tile[data-size="large"] .label {
+.tile[data-size="large"]:not([data-live]) .label {
   display: block;
   grid-area: label;
   color: var(--text);
 }
 
-.tile[data-size="large"] .host {
+.tile[data-size="large"]:not([data-live]) .host {
   display: block;
   grid-area: host;
   max-width: 100%;
 }
 
+/* Connected: the view's name takes the description's place, and its view fills the room
+   between the name and the pill. Large keeps the Wide header and the short pill. */
+.view,
+.headline {
+  margin-top: 2px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.view {
+  display: flex;
+}
+
+.view > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headline,
+.tile[data-size="small"] .view {
+  display: none;
+}
+
+.age {
+  flex: none;
+  margin-inline-start: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+/* Old data goes quiet: the faintest text colour, which still keeps 4.5:1. */
+.tile[data-state="stale"] .body {
+  --text: var(--text-faint);
+  --text-muted: var(--text-faint);
+}
+
+.tile[data-live]:is([data-size="wide"], [data-size="large"]) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon meta status" "body body body" "links links links";
+  column-gap: 12px;
+}
+
+.tile[data-live][data-size="wide"] .body {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.tile[data-live][data-size="large"] {
+  --icon: 46px;
+}
+
+.tile[data-live][data-size="large"] .meta {
+  align-self: center;
+}
+
+.tile[data-live][data-size="large"] :is(.label, .statusText) {
+  display: inline;
+}
+
+.tile[data-live][data-size="tall"] {
+  --icon: 42px;
+  --icon-radius: var(--radius-icon);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon status" "meta meta" "body body" "links links";
+}
+
+.tile[data-live][data-size="tall"] .meta {
+  margin-top: 6px;
+}
+
+.tile[data-live][data-size="tall"] :is(.body, .links) {
+  margin-top: 8px;
+}
+
+/* A Wide tile too low for its rows says its view in one line instead. The tile is measured
+   inside its padding, so this is a tile about 154px high. */
+@container (max-height: 126px) {
+  .tile[data-live][data-size="wide"] :is(.body, .view) {
+    display: none;
+  }
+
+  .tile[data-live][data-size="wide"] .headline {
+    display: block;
+  }
+}
+
 .formRow {
   display: flex;
   align-items: center;
+}
+
+/* Connecting a tile: the app, its key, what the check said, then what to show. */
+.connect {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.keyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+
+/* Level with the box, under the label. */
+.keyRow > button {
+  align-self: start;
+  margin-top: calc(var(--text-label) * var(--leading-body) + 6px);
+}
+
+.keySaved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--control-h);
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-control);
+  background: var(--sunken);
+}
+
+.keySaved > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-small);
+  color: var(--text-muted);
+}
+
+.keySaved svg {
+  width: 15px;
+  height: 15px;
+}
+
+.keySaved > button {
+  height: 34px;
+}
+
+.connectNote,
+.result {
+  margin-top: -6px;
+  font-size: var(--text-small);
+}
+
+.connectNote {
+  color: var(--text-faint);
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  animation: follow var(--dur-base) var(--ease);
+}
+
+.pick {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.pickLabel {
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }

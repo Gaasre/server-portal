@@ -1,4 +1,4 @@
-import type { Size, Widget } from '@server-portal/contract';
+import type { Size, TileData, Widget } from '@server-portal/contract';
 import { Button, MinusGlyph, PlusGlyph, SortableGrid } from '@server-portal/ui';
 import { Dynamic } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -12,6 +12,10 @@ export type BoardProps = {
   admin: boolean;
   /** The latest status of each widget, by id. */
   status?: (id: string) => Status | undefined;
+  /** The latest data of each connected widget, by id. */
+  live?: (id: string) => TileData | undefined;
+  /** The time, moved on every minute. */
+  now: number;
   onChange: (widget: Widget) => void;
   onRemove: (widget: Widget) => void;
   onMove: (id: string, to: number) => void;
@@ -70,6 +74,9 @@ export function Board(props: BoardProps) {
                   widget={w}
                   size={size()}
                   status={props.status?.(w.id)}
+                  live={props.live?.(w.id)}
+                  admin={props.admin}
+                  now={props.now}
                   editing={props.editing}
                   aim={isFirst(w) ? aimOf(w, props.want) : undefined}
                 />

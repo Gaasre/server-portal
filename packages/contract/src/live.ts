@@ -5,6 +5,8 @@ import { AppProblem } from './integrations/index.ts';
 /** A connected tile's latest data. What `data` holds is each integration's view. */
 export const TileData = z.object({
   id: z.string(),
+  /** The view `data` is for, so a tile whose view just changed waits for the new one. */
+  view: z.string(),
   /** The last answer, kept when a later try fails, or null before the first one. */
   data: z.unknown(),
   /** When `data` was fetched, in UTC milliseconds, or null before the first answer. */

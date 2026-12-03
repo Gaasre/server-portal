@@ -1,0 +1,383 @@
+/* Rows: a title and one quiet line. They wrap into a second column that the tile clips, so a
+   row that does not fit whole is left out instead of being cut in half. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 6px 48px;
+  overflow: hidden;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.airy {
+  row-gap: 13px;
+}
+
+.row {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.day {
+  flex: none;
+  width: 36px;
+  font-size: var(--text-label);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: 17px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title span {
+  margin-inline-start: 6px;
+  font-weight: var(--weight-body);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.line,
+.bar {
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 16px;
+}
+
+.bar > :first-child {
+  flex: 1 1 0;
+}
+
+.end {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.end b {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+/* A poster, at the smallest size the app offers. Until it loads, a soft card with a letter. */
+.poster {
+  --pw: 26px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--pw);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--sunken);
+  box-shadow: var(--shadow-plate);
+  color: var(--text-muted);
+}
+
+.poster i {
+  font-style: normal;
+  font-weight: var(--weight-name);
+  font-size: calc(var(--pw) * 0.44);
+  line-height: 1;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: appear var(--dur-base) var(--ease);
+}
+
+/* Progress: a soft track and a fill that only slides. */
+.meter {
+  display: block;
+  height: 4px;
+  min-width: 20px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mark);
+  transform: translateX(calc((var(--p, 0) - 1) * 100%));
+  transition: transform var(--dur-glide) var(--ease);
+}
+
+.tick {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: var(--up);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ring {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.note,
+.quiet {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.note .ring {
+  transform: translateY(-1px);
+}
+
+.waiting {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  animation: breathe calc(var(--dur-slow) * 3) var(--ease) infinite alternate;
+}
+
+.waiting i {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+}
+
+.waiting i:nth-child(odd) {
+  width: 58%;
+}
+
+.waiting i:nth-child(even) {
+  width: 34%;
+  margin-bottom: 12px;
+}
+
+.waiting i:last-child {
+  margin-bottom: 0;
+}
+
+.clock {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 4px;
+  vertical-align: -1.5px;
+}
+
+/* A Small tile's count, in a soft pill beside the dot. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  min-width: 22px;
+  margin-block: -7px;
+  padding: 0 7px 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--sunken);
+  color: var(--text);
+  font-size: var(--text-label);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: pop var(--dur-glide) var(--ease-lift) backwards;
+}
+
+.badge b {
+  font-weight: var(--weight-strong);
+}
+
+.badgeRing {
+  padding: 0;
+}
+
+/* The badge glyph: one part moves, slowly, while there is something to count. */
+.badgeGlyph {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  overflow: visible;
+  color: var(--mark);
+}
+
+.moves {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: calc(var(--dur-slow) * 5) var(--ease-inout) infinite;
+}
+
+.today .moves {
+  animation-name: fade;
+  animation-direction: alternate;
+  animation-duration: calc(var(--dur-slow) * 2);
+}
+
+.down .moves {
+  animation-name: sink;
+}
+
+.gap .moves {
+  animation-name: step;
+}
+
+/* Glyphs hold still on old data and in edit mode. */
+[data-state="stale"] .moves,
+[data-editing] .moves {
+  animation: none;
+}
+
+[data-state="stale"] :is(.poster, .meter, .tick, .badgeGlyph) {
+  opacity: 0.45;
+}
+
+[data-state="stale"] .badge b {
+  color: var(--text-muted);
+}
+
+/* A Wide tile keeps the count at the end level with the bar. */
+[data-size="wide"] .end {
+  align-self: flex-end;
+  margin-bottom: 3px;
+}
+
+/* A low Wide tile keeps its row and lets the poster go. The tile is measured inside its padding. */
+@container (max-height: 136px) {
+  [data-size="wide"] .poster {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-live]:not([data-editing], [data-state="stale"]):hover .badgeGlyph {
+    animation: hop var(--dur-glide) var(--ease);
+  }
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes sink {
+  0%,
+  55% {
+    transform: none;
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(2.5px);
+    opacity: 0;
+  }
+  76% {
+    transform: translateY(-2.5px);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes step {
+  0%,
+  60% {
+    transform: none;
+  }
+  100% {
+    transform: rotate(90deg);
+  }
+}

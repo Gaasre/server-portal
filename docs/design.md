@@ -79,7 +79,7 @@ New colour comes only from posters and from the tile's own tint, which the bars,
 | Loading                          | Soft shapes that breathe slowly, in the shape of what will come: lines for rows, discs for stats. No spinner.                                                                                |
 | Nobody watching                  | Jellyfin's Now playing becomes Recently added and its badge goes                                                                                                                             |
 
-**The form.** A tile's settings gain one group: the app, preselected from the icon; the API key, which turns into "Key saved" with Replace once a check passes; the check's result in one line; the view, when the app has more than one; and Immich's switch for "On this day". The + tile first asks whether to add an app or Coming up.
+**The form.** A tile's settings gain one group: the app, preselected from the tile's name; the API key, which turns into "Key saved" with Replace once a check passes; the check's result in one line; the view, when the app has more than one; and Immich's switch for "On this day". The + tile first asks whether to add an app or Coming up.
 
 ## Header and search
 

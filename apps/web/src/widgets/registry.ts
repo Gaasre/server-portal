@@ -1,4 +1,4 @@
-import type { Size, Status, Widget, WidgetKind } from '@server-portal/contract';
+import type { Size, Status, TileData, Widget, WidgetKind } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { appWidget } from './app/index.ts';
 
@@ -18,6 +18,12 @@ export type TileProps<K extends WidgetKind> = {
   editing: boolean;
   /** On the first search match: the link that Enter opens. */
   aim?: Which;
+  /** A connected tile's latest data, once the board's stream has sent it. */
+  live?: TileData;
+  /** The admin is told in one line what to fix; a member sees a plain tile. */
+  admin: boolean;
+  /** The time, moved on every minute, for ages and for what counts as today. */
+  now: number;
 };
 
 export type FormProps<K extends WidgetKind> = {
@@ -27,6 +33,13 @@ export type FormProps<K extends WidgetKind> = {
   onChange: (settings: SettingsOf<K> | undefined) => void;
   /** Show what needs fixing: at once when changing, after the first try when adding. */
   showErrors: boolean;
+  /**
+   * Given when changing a widget: saves the settings with a new API key at once, and resolves
+   * with what the app said, such as "Sonarr 4.0.11". A refused key rejects with the reason.
+   */
+  connect?: (settings: SettingsOf<K>, apiKey: string) => Promise<string | undefined>;
+  /** Whether the widget has an API key saved. */
+  keySaved?: boolean;
 };
 
 /** The web half of a widget kind: how its tile looks and how it is set up. */

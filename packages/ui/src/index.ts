@@ -1,4 +1,5 @@
 export { Button, type ButtonProps, type ButtonVariant } from './button/Button.tsx';
+export { SelectField, type SelectOption } from './field/SelectField.tsx';
 export { TextField, type TextFieldProps } from './field/TextField.tsx';
 export {
   CheckGlyph,

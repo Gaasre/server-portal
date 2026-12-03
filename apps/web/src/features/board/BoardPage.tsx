@@ -7,6 +7,7 @@ import { messageOf } from '../../errors.ts';
 import { partOf, type Which } from '../../widgets/registry.ts';
 import { Board } from './Board.tsx';
 import styles from './board.module.css';
+import { createLive } from './live.ts';
 import { Search } from './Search.tsx';
 import { aimOf, linkOf, matching } from './search.ts';
 import { createBoardState } from './state.ts';
@@ -21,6 +22,7 @@ type Note = { message: string; detail?: string; action?: { label: string; onClic
 export function BoardPage(props: { account: Account; menu: JSX.Element }) {
   const api = useContext(ApiContext);
   const statuses = createStatuses(api);
+  const live = createLive(api);
   const state = createBoardState(api, { onSaved: statuses.soon });
   const admin = () => props.account.role === 'admin';
   const [editing, setEditing] = createSignal(false);
@@ -172,6 +174,8 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             editing={editing()}
             admin={admin()}
             status={statuses.of}
+            live={live.of}
+            now={live.now()}
             onAdd={() => {
               edit(true);
               open({ kind: 'add', widgetKind: 'app' });

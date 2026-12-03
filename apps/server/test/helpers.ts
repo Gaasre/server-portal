@@ -6,10 +6,11 @@ import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 import { SimpleCsrfProtectionLinkPlugin } from '@orpc/client/plugins';
 import type { ContractRouterClient } from '@orpc/contract';
-import type { Contract } from '@server-portal/contract';
+import type { Contract, TileData } from '@server-portal/contract';
 import { createApp, type Deps } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
 import { AppProblem } from '../src/platform/app-http.ts';
+import type { Clock } from '../src/platform/clock.ts';
 import { openDb } from '../src/platform/db.ts';
 import { silentLogger } from '../src/platform/logger.ts';
 import { runMigrations } from '../src/platform/migrate.ts';
@@ -92,4 +93,42 @@ export function testApp(opts: { env?: Record<string, string>; deps?: Partial<Dep
   }
 
   return { ...built, dataDir, iconCatalog, client, sessionCookie, signIn, withAdmin, withMember };
+}
+
+/** A clock that moves only when a test turns it. */
+export function handClock() {
+  let now = 1_000_000;
+  let timers: { at: number; fn: () => void }[] = [];
+  const clock: Clock = {
+    now: () => now,
+    after(ms, fn) {
+      const timer = { at: now + ms, fn };
+      timers.push(timer);
+      return () => {
+        timers = timers.filter((t) => t !== timer);
+      };
+    },
+  };
+  /** Moves the time on, runs what fell due, and lets the jobs it started finish. */
+  async function turn(ms: number) {
+    now += ms;
+    for (const t of timers.filter((t) => t.at <= now)) {
+      timers = timers.filter((other) => other !== t);
+      t.fn();
+    }
+    await Bun.sleep(5);
+  }
+  return { clock, turn };
+}
+
+/** Opens a board's stream and collects what it sends. */
+export async function watch(client: ReturnType<ReturnType<typeof testApp>['client']>) {
+  const stream = await client.live.watch();
+  const got: TileData[] = [];
+  // Closing the stream ends this loop with an abort, as when a tab closes.
+  (async () => {
+    for await (const tile of stream) got.push(tile);
+  })().catch(() => {});
+  await Bun.sleep(5);
+  return { got, close: () => stream.return() };
 }
