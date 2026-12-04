@@ -10,14 +10,17 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-export const jellyfin: Widget = {
+/** An app tile, as the tests build them. */
+export type AppWidget = Extract<Widget, { kind: 'app' }>;
+
+export const jellyfin: AppWidget = {
   id: 'w1',
   kind: 'app',
   size: 'small',
   settings: { name: 'Jellyfin', homeUrl: 'http://nas.local:8096', statusCheck: true },
 };
 
-export const sonarr: Widget = {
+export const sonarr: AppWidget = {
   id: 'w2',
   kind: 'app',
   size: 'small',

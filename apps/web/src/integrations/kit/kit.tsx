@@ -28,6 +28,8 @@ export type RowProps = {
   poster?: string | null;
   /** A day in the left gutter, shown on the first row of each day. */
   day?: string;
+  /** A heading over the row, such as the day on the first row of each day. */
+  head?: string;
   end?: JSX.Element;
 };
 
@@ -35,6 +37,9 @@ export type RowProps = {
 export function Row(props: RowProps) {
   return (
     <li class={styles.row}>
+      <Show when={props.head}>
+        <p class={styles.head}>{props.head}</p>
+      </Show>
       <Show when={props.day !== undefined}>
         <span class={styles.day}>{props.day}</span>
       </Show>

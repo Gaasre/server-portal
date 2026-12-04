@@ -21,15 +21,17 @@ export function boardRouter(
     widgets: {
       // A connected tile's app is asked before the write, and its key is saved after it.
       create: os.widgets.create.use(adminOnly).handler(async ({ input }) => {
-        const checked = await connections.check(input);
+        const checked = input.kind === 'app' ? await connections.check(input) : undefined;
         const widget = board.create(input);
-        connections.save(widget, input.apiKey);
+        connections.save(widget, input.kind === 'app' ? input.apiKey : undefined);
         return after({ ...connections.withKeyFlags([widget])[0]!, checked });
       }),
       update: os.widgets.update.use(adminOnly).handler(async ({ input }) => {
-        const checked = await connections.check(input, board.get(input.id));
+        const before = board.get(input.id);
+        const checked =
+          input.kind === 'app' && before.kind === 'app' ? await connections.check(input, before) : undefined;
         const widget = board.update(input);
-        connections.save(widget, input.apiKey);
+        connections.save(widget, input.kind === 'app' ? input.apiKey : undefined);
         return after({ ...connections.withKeyFlags([widget])[0]!, checked });
       }),
       resize: os.widgets.resize

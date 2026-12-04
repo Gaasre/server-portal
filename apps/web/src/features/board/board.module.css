@@ -284,6 +284,56 @@
   color: var(--text-faint);
 }
 
+/* The + tile's first question: a choice per kind, its glyph on a plate, its name and one line. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--sunken);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.choice:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover {
+    background: var(--hover);
+  }
+}
+
+.choicePlate {
+  --ico: 44px;
+}
+
+.choice b {
+  display: block;
+  font-size: var(--text-name);
+  font-weight: var(--weight-name);
+  letter-spacing: var(--tracking-name);
+}
+
+.choice b + span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .problem {
   margin: 0;
   font-size: var(--text-small);

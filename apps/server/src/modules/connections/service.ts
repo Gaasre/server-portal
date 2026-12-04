@@ -87,7 +87,7 @@ export function createConnections(deps: {
 
     /** Runs after a write: saves a new key, or removes it when asked or when the tile is no longer connected. */
     save(widget: Widget, apiKey: string | null | undefined) {
-      if (!widget.settings.connection || apiKey === null) {
+      if (widget.kind !== 'app' || !widget.settings.connection || apiKey === null) {
         db.delete(widgetSecret).where(eq(widgetSecret.widgetId, widget.id)).run();
       } else if (apiKey !== undefined) {
         const row = { widgetId: widget.id, apiKey, setAt: new Date() };

@@ -189,7 +189,8 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
             act={admin() ? act : undefined}
             onAdd={() => {
               edit(true);
-              open({ kind: 'add', widgetKind: 'app' });
+              // An empty board starts with an app; after that, the + tile asks which kind.
+              open(state.board.widgets.length ? { kind: 'choose' } : { kind: 'add', widgetKind: 'app' });
             }}
             onChange={(widget) => open({ kind: 'change', widget })}
             onRemove={remove}
@@ -210,6 +211,7 @@ export function BoardPage(props: { account: Account; menu: JSX.Element }) {
           mode={sheet()}
           state={state}
           close={() => setSheetOpen(false)}
+          show={setSheet}
           onAdded={(w) => tell({ message: `${partOf(w.kind).title(w.settings)} added` })}
           onRemove={remove}
           onFailed={failed}

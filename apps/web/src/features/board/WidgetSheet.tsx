@@ -2,13 +2,17 @@ import type { NewWidget, Size, Widget, WidgetKind, WidgetSettings } from '@serve
 import { kinds } from '@server-portal/contract';
 import { Button, Segmented, Sheet, SheetFoot, SizeGlyph } from '@server-portal/ui';
 import { Dynamic } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { messageOf } from '../../errors.ts';
+import { IconPlate } from '../../icons/IconPlate.tsx';
 import { partOf, type SettingsOf } from '../../widgets/registry.ts';
 import styles from './board.module.css';
 import type { BoardState } from './state.ts';
 
-export type SheetMode = { kind: 'add'; widgetKind: WidgetKind } | { kind: 'change'; widget: Widget };
+export type SheetMode =
+  | { kind: 'choose' }
+  | { kind: 'add'; widgetKind: WidgetKind }
+  | { kind: 'change'; widget: Widget };
 
 type Settings = SettingsOf<WidgetKind>;
 
@@ -21,19 +25,28 @@ export type WidgetSheetProps = {
   mode: SheetMode | undefined;
   state: BoardState;
   close: () => void;
+  /** Moves the open sheet on, from choosing a kind to its form. */
+  show: (mode: SheetMode) => void;
   onAdded: (widget: Widget) => void;
   onRemove: (widget: Widget) => void;
   onFailed: (message: string) => void;
 };
 
-/** Adds a widget, or changes one. Changes save by themselves; there is no Save button. */
+/**
+ * Adds a widget, after asking which kind, or changes one. Changes save by themselves; there is
+ * no Save button.
+ */
 export function WidgetSheet(props: WidgetSheetProps) {
   // The form of the open sheet hands its pending save here, so closing the sheet never loses a change.
   let flush = () => {};
   const title = () => {
     const mode = props.mode;
     if (!mode) return '';
-    if (mode.kind === 'add') return partOf(mode.widgetKind).adding.title;
+    if (mode.kind === 'choose') return 'Add a tile';
+    if (mode.kind === 'add') {
+      const adding = partOf(mode.widgetKind).adding;
+      return 'title' in adding ? adding.title : '';
+    }
     const live = props.state.find(mode.widget.id) ?? mode.widget;
     return partOf(live.kind).title(live.settings);
   };
@@ -50,7 +63,9 @@ export function WidgetSheet(props: WidgetSheetProps) {
     >
       <Show when={props.mode} keyed>
         {(mode) =>
-          mode.kind === 'add' ? (
+          mode.kind === 'choose' ? (
+            <ChooseBody state={props.state} show={props.show} close={props.close} onAdded={props.onAdded} />
+          ) : mode.kind === 'add' ? (
             <AddBody
               widgetKind={mode.widgetKind}
               state={props.state}
@@ -78,6 +93,58 @@ export function WidgetSheet(props: WidgetSheetProps) {
   );
 }
 
+/** The + tile asks which kind first. A kind with nothing to ask is added at once. */
+function ChooseBody(props: {
+  state: BoardState;
+  show: (mode: SheetMode) => void;
+  close: () => void;
+  onAdded: (widget: Widget) => void;
+}) {
+  const [problem, setProblem] = createSignal('');
+  const [busy, setBusy] = createSignal(false);
+
+  async function choose(widgetKind: WidgetKind) {
+    const adding = partOf(widgetKind).adding;
+    if ('title' in adding) return props.show({ kind: 'add', widgetKind });
+    if (busy()) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      const made = await props.state.create({ kind: widgetKind, settings: adding.settings } as NewWidget);
+      props.close();
+      props.onAdded(made);
+    } catch (err) {
+      setProblem(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div class={styles.form}>
+      <For each={Object.keys(kinds) as WidgetKind[]}>
+        {(widgetKind) => {
+          const choice = partOf(widgetKind).choice;
+          return (
+            <button type="button" class={styles.choice} disabled={busy()} onClick={() => choose(widgetKind)}>
+              <IconPlate class={styles.choicePlate} id={null} name={choice.name} glyph={choice.glyph} />
+              <span>
+                <b>{choice.name}</b>
+                <span>{choice.text}</span>
+              </span>
+            </button>
+          );
+        }}
+      </For>
+      <Show when={problem()}>
+        <p class={styles.problem} role="alert">
+          {problem()}
+        </p>
+      </Show>
+    </div>
+  );
+}
+
 function AddBody(props: {
   widgetKind: WidgetKind;
   state: BoardState;
@@ -85,6 +152,7 @@ function AddBody(props: {
   onAdded: (widget: Widget) => void;
 }) {
   const part = () => partOf(props.widgetKind);
+  const adding = () => part().adding as { title: string; button: string };
   const [settings, setSettings] = createSignal<Settings | undefined>();
   const [tried, setTried] = createSignal(false);
   const [problem, setProblem] = createSignal('');
@@ -110,7 +178,9 @@ function AddBody(props: {
 
   return (
     <form class={styles.form} onSubmit={submit} novalidate>
-      <Dynamic component={part().SettingsForm} onChange={setSettings} showErrors={tried()} />
+      <Show when={part().SettingsForm}>
+        {(Form) => <Dynamic component={Form()} onChange={setSettings} showErrors={tried()} />}
+      </Show>
       <p class={styles.note}>At least one link is needed. The tile lands at the end of the board.</p>
       <Show when={problem()}>
         <p class={styles.problem} role="alert">
@@ -122,7 +192,7 @@ function AddBody(props: {
           Cancel
         </Button>
         <Button type="submit" disabled={busy()}>
-          {part().adding.button}
+          {adding().button}
         </Button>
       </SheetFoot>
     </form>
@@ -139,6 +209,10 @@ function ChangeBody(props: {
 }) {
   const part = () => partOf(props.widget.kind);
   const size = () => props.state.find(props.widget.id)?.size ?? props.widget.size;
+  const keySaved = () => {
+    const w = props.state.find(props.widget.id);
+    return w?.kind === 'app' && !!w.keySaved;
+  };
   let lastSaved: string | undefined;
   let pending: Settings | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -177,14 +251,18 @@ function ChangeBody(props: {
 
   return (
     <>
-      <Dynamic
-        component={part().SettingsForm}
-        initial={props.widget.settings}
-        onChange={changed}
-        showErrors
-        connect={connect}
-        keySaved={props.state.find(props.widget.id)?.keySaved ?? false}
-      />
+      <Show when={part().SettingsForm}>
+        {(Form) => (
+          <Dynamic
+            component={Form()}
+            initial={props.widget.settings}
+            onChange={changed}
+            showErrors
+            connect={connect}
+            keySaved={keySaved()}
+          />
+        )}
+      </Show>
       <div class={styles.sizeRow}>
         <span class={styles.sizeLabel}>Size</span>
         <Segmented
@@ -201,7 +279,7 @@ function ChangeBody(props: {
           }))}
         />
       </div>
-      <p class={styles.note}>Changes save by themselves.</p>
+      <p class={styles.note}>{part().note ?? 'Changes save by themselves.'}</p>
       <SheetFoot>
         <Button
           variant="danger"

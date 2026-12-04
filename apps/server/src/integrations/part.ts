@@ -1,3 +1,4 @@
+import type { IntegrationId, Size } from '@server-portal/contract';
 import type { z } from 'zod';
 import type { AppHttp } from '../platform/app-http.ts';
 import type { TrueNasSocket } from '../platform/clients/truenas-socket.ts';
@@ -10,6 +11,16 @@ export type Target = { url: string; key: string };
 
 /** How much of a view a tile's size shows: Small a count, Wide a line, Tall a list, Large the full view. */
 export type Detail = 'count' | 'line' | 'list' | 'full';
+export const DETAIL: Record<Size, Detail> = { small: 'count', wide: 'line', tall: 'list', large: 'full' };
+
+/** A connected app tile that has a key, with where its app answers. */
+export type AppTarget = {
+  id: string;
+  integration: IntegrationId;
+  view: string;
+  size: Size;
+  options: { onThisDay?: boolean };
+} & Target;
 
 /** What a loader needs to fetch one tile's view. */
 export type LoadContext = {

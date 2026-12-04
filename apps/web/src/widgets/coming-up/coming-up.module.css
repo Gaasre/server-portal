@@ -1,0 +1,124 @@
+/* The week as a ruler: seven days, today on a soft fill, one mark for each release under its day. */
+.ruler {
+  list-style: none;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0 -4px 9px;
+  padding: 0;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.ruler li {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 3px 0 6px;
+  border-radius: var(--radius-control);
+}
+
+.ruler li[data-today] {
+  background: var(--sunken);
+}
+
+.day {
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+[data-today] .day {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+/* A ring is still to come; a dot is downloaded. A busy day shows five. */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-height: 5px;
+}
+
+.marks i {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.25px var(--mark);
+}
+
+.marks i[data-have] {
+  background: var(--mark);
+}
+
+.marks i:nth-child(n + 6) {
+  display: none;
+}
+
+/* Tall: single letters, and the marks stacked. */
+.ruler[data-size="tall"] {
+  margin-bottom: 12px;
+}
+
+.ruler[data-size="tall"] .day span {
+  display: none;
+}
+
+.ruler[data-size="tall"] .marks {
+  flex-direction: column;
+}
+
+.ruler[data-size="tall"] li {
+  padding-bottom: 7px;
+}
+
+.ruler[data-size="large"] {
+  margin-bottom: 14px;
+}
+
+.ruler[data-size="large"] li {
+  gap: 5px;
+  padding: 6px 0 9px;
+}
+
+.ruler[data-size="large"] .marks {
+  gap: 4px;
+}
+
+/* Wide: a timetable under the ruler, each line starting with when. */
+.timetable {
+  --day-width: 86px;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+[data-state="stale"] .marks {
+  opacity: 0.45;
+}
+
+[data-state="stale"] .ruler li[data-today] {
+  background: none;
+}
+
+/* A Wide tile on low cells keeps the days and drops the marks. */
+@container (max-height: 150px) {
+  .ruler[data-size="wide"] .marks {
+    display: none;
+  }
+
+  .ruler[data-size="wide"] li {
+    padding-bottom: 3px;
+  }
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}

@@ -27,7 +27,7 @@ describe('connected tiles', () => {
     const saved = await admin.widgets.create({ kind: 'app', settings: connected(), apiKey: KEY });
     expect(saved.checked).toBe('Sonarr 4.0.11');
     const [tile] = (await admin.board.get()).widgets;
-    expect(tile?.keySaved).toBe(true);
+    expect(tile).toMatchObject({ keySaved: true });
     expect(JSON.stringify(tile)).not.toContain(KEY);
   });
 

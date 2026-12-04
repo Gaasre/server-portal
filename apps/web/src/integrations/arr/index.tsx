@@ -3,6 +3,7 @@ import { For, Match, Show, Switch } from 'solid-js';
 import { More, Quiet, Row, Rows, Tick } from '../kit/kit.tsx';
 import type { IntegrationWebPart, ViewPart, ViewProps } from '../registry.ts';
 import { clock, date, dayName, dayOf, dayShort, left } from '../time.ts';
+import { code, RELEASE } from './words.ts';
 
 /** Sonarr and Radarr share their three views. Only their words differ. */
 type Flavour = {
@@ -16,10 +17,6 @@ type Flavour = {
   /** Coming up with nothing in it. */
   none: string;
 };
-
-const RELEASE = { cinemas: 'In cinemas', digital: 'Digital', disc: 'On disc' } as const;
-const pad = (n: number) => String(n).padStart(2, '0');
-const code = (e: ArrItem['episode']) => (e ? `S${pad(e.season)} E${pad(e.number)}` : '');
 
 /** Today and the six days after it, in the browser's time zone. */
 const week = (d: ArrViews['comingUp'], now: number) =>
