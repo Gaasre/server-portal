@@ -46,7 +46,8 @@ export function AppForm(props: FormProps<'app'>) {
   /** Saves the settings as they stand with a new connection and its key. */
   async function connect(c: Connection, apiKey: string) {
     const next = settingsWith(c);
-    if (!next.success) throw new Error(next.error.issues[0]?.message);
+    // The schema's own issues, so the form says why, such as TrueNAS needing https.
+    if (!next.success) throw next.error;
     const said = await props.connect?.(next.data, apiKey);
     setConnection(c);
     return said;

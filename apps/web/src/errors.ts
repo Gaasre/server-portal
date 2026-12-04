@@ -2,8 +2,11 @@ import type { z } from 'zod';
 
 /** Words a person can act on, from whatever the API threw. */
 export function messageOf(err: unknown): string {
-  const e = err as { code?: string; message?: string; data?: { issues?: { message: string }[] } };
-  if (e?.data?.issues?.[0]) return e.data.issues[0].message;
+  type Issues = { issues?: { message: string }[] };
+  const e = err as Issues & { code?: string; message?: string; data?: Issues };
+  // The server's validation issues, or the same schema's issues found here before sending.
+  const issue = e?.data?.issues?.[0] ?? e?.issues?.[0];
+  if (issue) return issue.message;
   if (e?.code === 'UNAUTHORIZED') return 'You are signed out. Sign in again.';
   if (e?.code === 'FORBIDDEN') return 'Only the admin can do that.';
   if (e?.message && e.code && e.code !== 'INTERNAL_SERVER_ERROR') return e.message;

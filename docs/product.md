@@ -87,7 +87,7 @@ Seven apps can be connected: Sonarr, Radarr, Overseerr (and Jellyseerr and Seerr
 - Saving checks the key against the app and says what it found, such as "Sonarr 4.0, 132 series". A key that fails is not saved, and the form says why: the key was refused, the app did not answer, or the address is not that app.
 - The key follows the rule in [Widgets](#widgets): it is stored in the data folder and never sent back to the browser.
 - The portal calls the app on the tile's home link, because it runs on the same server and that path skips the tunnel. An optional API address covers an app whose API lives somewhere else. Plain http is fine for an app on the same server, because a call to the server's own address never leaves the machine.
-- TrueNAS is only ever called over https. Its key can do anything on the server, and from 25.04 on TrueNAS revokes a key that arrives over plain http. A self-signed certificate is fine.
+- TrueNAS is only ever called over https. Its key can do anything on the server, and from 25.04 on TrueNAS revokes a key that arrives over plain http. A self-signed certificate is fine, and a tile that links to TrueNAS over http with no port is called at the same address over https.
 - Next to the key field, the form says which key to create with the least access the view needs, such as a read-only admin user's key on TrueNAS 25.04 and later.
 
 ### What each app shows
