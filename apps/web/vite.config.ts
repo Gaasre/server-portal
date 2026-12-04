@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['test/**/*.test.{ts,tsx}'],
+    // ui-sdk ships JSX: built with the app, it gets the browser build of Solid, as in the app.
+    server: { deps: { inline: ['@ui-sdk/solid'] } },
   },
 });

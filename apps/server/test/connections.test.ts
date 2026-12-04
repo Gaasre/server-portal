@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { fakeApp } from './fake-app.ts';
+import { fakeTrueNas } from './fake-truenas.ts';
 import { testApp } from './helpers.ts';
 
 const KEY = 'sonarr-key';
+const TRUENAS = { integration: 'truenas' as const, view: 'server' };
+const INFO = { version: '24.04.2.3', hostname: 'nas', uptime_seconds: 60 };
 
 /** A portal whose Sonarr at nas.local:8989 takes only `KEY`. */
 async function portal() {
@@ -41,14 +44,33 @@ describe('connected tiles', () => {
     expect((await admin.board.get()).widgets).toEqual([]);
   });
 
-  test('a TrueNAS connection over plain http is refused', async () => {
-    const { admin } = await portal();
-    const settings = connected({
-      name: 'TrueNAS',
-      homeUrl: 'http://nas.local',
-      connection: { integration: 'truenas', view: 'server' },
+  test('TrueNAS behind a plain http link is called over https at the same host', async () => {
+    const nas = fakeTrueNas({ dialect: 'legacy', key: KEY, answers: { 'system.info': INFO } });
+    const called: string[] = [];
+    const t = testApp({
+      deps: {
+        appHttp: async (req) => {
+          called.push(req.url);
+          return { status: 200, json: undefined };
+        },
+        trueNasSocket: (url, on) => {
+          called.push(url);
+          return nas.socket(url, on);
+        },
+      },
     });
+    const admin = await t.withAdmin();
+    const settings = connected({ name: 'TrueNAS', homeUrl: 'http://nas.local', connection: TRUENAS });
+    await admin.widgets.create({ kind: 'app', settings, apiKey: KEY });
+    expect(called).toEqual(['https://nas.local', 'wss://nas.local/api/current', 'wss://nas.local/websocket']);
+  });
+
+  test('a TrueNAS link over http with its own port is refused', async () => {
+    const { admin } = await portal();
+    const settings = connected({ name: 'TrueNAS', homeUrl: 'http://nas.local:81', connection: TRUENAS });
     const err = await admin.widgets.create({ kind: 'app', settings, apiKey: KEY }).catch((e) => e);
-    expect(err.data.issues[0].message).toBe('TrueNAS is only called over https. Use an https address.');
+    expect(err.data.issues[0].message).toBe(
+      'TrueNAS is only called over https. Change the link to its https address.',
+    );
   });
 });

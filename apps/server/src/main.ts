@@ -30,7 +30,9 @@ const { app, background } = createApp({
   webDir: process.env.WEB_DIR ?? join(root, 'public'),
 });
 
-const server = Bun.serve({ port: config.port, fetch: app.fetch });
+// Bun closes a connection after 10 s with nothing sent. The live stream sends its keep-alive
+// only every 25 s, so a quiet board would be cut and reconnect over and over.
+const server = Bun.serve({ port: config.port, fetch: app.fetch, idleTimeout: 60 });
 const stopBackground = background.start();
 log.info('Server Portal is running', { port: server.port, version: pkg.version });
 

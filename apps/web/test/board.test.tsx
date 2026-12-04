@@ -1,5 +1,6 @@
 import type { Widget } from '@server-portal/contract';
 import {
+  findByLabelText,
   findByRole,
   findByText,
   fireEvent,
@@ -163,6 +164,26 @@ describe('connected tiles', () => {
       action: 'approve',
       input: { id: 12 },
     });
+  });
+
+  test('a key the form cannot send says why', async () => {
+    const nas: AppWidget = {
+      ...sonarr,
+      settings: { ...sonarr.settings, name: 'TrueNAS', homeUrl: 'http://nas.local:81' },
+    };
+    renderBoard('admin', [nas]);
+    (await findByRole(document.body, 'button', { name: /Edit/ })).click();
+    (await findByRole(document.body, 'button', { name: 'Change TrueNAS' })).click();
+    fireEvent.input(await findByLabelText(document.body, 'API key'), { target: { value: 'key' } });
+    const save = getByRole(document.body, 'button', { name: 'Save key' }) as HTMLButtonElement;
+    await waitFor(() => expect(save.disabled).toBe(false));
+    save.click();
+    expect(
+      await findByText(
+        document.body,
+        'TrueNAS is only called over https. Change the link to its https address.',
+      ),
+    ).toBeTruthy();
   });
 });
 
