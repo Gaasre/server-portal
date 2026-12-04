@@ -1,22 +1,11 @@
 import type { ImmichViews } from '@server-portal/contract';
 import { createSignal, Match, Show, Switch } from 'solid-js';
+import { bytes } from '../bytes.ts';
 import { Gauge, Stat, Stats } from '../kit/kit.tsx';
 import type { IntegrationWebPart, ViewPart, ViewProps } from '../registry.ts';
 import styles from './immich.module.css';
 
 type Library = ImmichViews['library'];
-
-/** A size in bytes as a figure and its unit: "412" "GB", "1.2" "TB". */
-function bytes(n: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-  let v = n;
-  let i = 0;
-  while (v >= 1000 && i < units.length - 1) {
-    v /= 1000;
-    i++;
-  }
-  return { value: String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v)), unit: units[i] ?? 'B' };
-}
 
 const used = (d: Library) => bytes(d.used);
 const of = (d: Library) => {

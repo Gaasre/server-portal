@@ -12,6 +12,7 @@ export const integrations = {
   jellyfin: { name: 'Jellyfin', views: ['nowPlaying', 'recentlyAdded'] },
   immich: { name: 'Immich', views: ['library'] },
   truenas: { name: 'TrueNAS', views: ['server'] },
+  documents: { name: 'Documents', views: ['library'] },
 } as const;
 
 export type IntegrationId = keyof typeof integrations;
@@ -26,6 +27,7 @@ export const ApiKey = z.string().trim().min(1, 'Paste the API key.').max(512, 'T
 
 export * from './arr.ts';
 export * from './bazarr.ts';
+export * from './documents.ts';
 export * from './immich.ts';
 export * from './jellyfin.ts';
 export * from './overseerr.ts';

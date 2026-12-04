@@ -77,7 +77,7 @@ v1 ships one kind of widget, the app tile, but the board treats it like any othe
 
 Connected tiles turn an app tile into a glance at the app. The admin connects a tile once with the app's API key, and the space inside it fills with what matters now: tonight's episodes, pending requests, who is watching. A glance at the board then answers "what's new, and does anything need me?" without opening an app, and the portal still does no work while nobody is looking.
 
-Seven apps can be connected: Sonarr, Radarr, Overseerr (and Jellyseerr and Seerr, which share its API), Bazarr, Jellyfin, Immich and TrueNAS SCALE 24.04 or later. Every other app stays a plain tile.
+Seven apps can be connected: Sonarr, Radarr, Overseerr (and Jellyseerr and Seerr, which share its API), Bazarr, Jellyfin, Immich and TrueNAS SCALE 24.04 or later. So can a documents app that answers the one stats call in [Documents](#documents). Every other app stays a plain tile.
 
 ### Connecting a tile
 
@@ -106,8 +106,24 @@ Each connected tile shows one view, and its size decides how much of that view f
 | Jellyfin  | Recently added            | No badge                       | The latest item                                          | The latest 5                                                                       | A poster wall of the latest items                                                       |
 | Immich    | Library                   | No badge                       | Photos, videos and space used                            | The same, with space used as one dial                                              | The same, or an "On this day" photo when it is turned on                                |
 | TrueNAS   | Server                    | Badge: active alerts           | CPU, memory and temperature, each as a live dial         | Adds each pool's space and health                                                  | Adds a live line under each reading, the alerts, app updates waiting and uptime         |
+| Documents | Library                   | Badge: documents added today   | Documents, space stored and documents being processed    | The last 7 days as a bar a day, then the newest 5                                  | The same three, then tags, types and people, the 7 days and the newest                  |
 
 A badge shows only when its count is above zero. When nobody is watching, Jellyfin's Now playing shows recently added instead, so the tile is never blank. Rows inside a view are not links: the pill opens the app. A count is drawn as a small dial with its own icon, never left as bare text: [design.md](design.md#connected-tiles) says how.
+
+### Documents
+
+A documents app joins through one call it serves for dashboards: `GET /api/stats`, with its API key as a bearer token. The answer is JSON:
+
+| Field                     | Meaning                                                    |
+| ------------------------- | ---------------------------------------------------------- |
+| `documents`               | How many documents there are                               |
+| `storageBytes`            | The size of the originals, in bytes                        |
+| `processing`              | Documents whose previews or text are still being made      |
+| `addedLast7Days`          | `date` and `count` for each of the last 7 days, today last |
+| `recent`                  | The 5 newest, each with `title` and `addedAt`              |
+| `tags`, `types`, `people` | How many of each there are                                 |
+
+The key should read these numbers and nothing else. Any app that answers this call can be connected as Documents.
 
 ### Coming up
 
@@ -136,6 +152,7 @@ The portal does the least work that keeps a glance true.
 | Now playing                                | Every 10 s while someone watches                                          | Every 60 s                     |
 | TrueNAS CPU, memory and temperature        | TrueNAS sends them as they change; the board shows them at most every 5 s | Nothing while no board is open |
 | Requests, missing items, subtitles, alerts | Every 2 min                                                               | Every 2 min                    |
+| Documents                                  | Every 10 s while a document is being processed                            | Every 2 min                    |
 | Calendars, recently added, library numbers | Every 15 min                                                              | Every 15 min                   |
 
 A board that opens on data older than its interval gets it refreshed at once.
@@ -186,7 +203,7 @@ Server Portal is only what this document describes. Each item below was consider
 - YAML or other config files
 - Discovering apps automatically from TrueNAS or Docker
 - Third-party plugins
-- Connected tiles for apps beyond the seven above, and a custom tile that reads any JSON API
+- Connected tiles for apps beyond the ones above, and a custom tile that reads any JSON API
 - Actions on apps other than approving or declining Overseerr requests
 - Rows that open their item inside the app
 - Webhooks from apps into the portal
@@ -200,7 +217,9 @@ Server Portal is only what this document describes. Each item below was consider
 
 ## After connected tiles
 
-Nothing after connected tiles is committed yet. A new app, or a new kind of action, starts with a decision recorded here.
+A new app, or a new kind of action, starts with a decision recorded here.
+
+- **Documents** (December 2026): a tile for a documents app, read through the one stats call described in [Documents](#documents). It is one fixed call and shape, so it is not the custom JSON tile left out above.
 
 ## Left to the design pass
 

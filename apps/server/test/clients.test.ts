@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { createAppHttp } from '../src/platform/app-http.ts';
 import { createBazarrClient } from '../src/platform/clients/bazarr.ts';
+import { createDocumentsClient } from '../src/platform/clients/documents.ts';
 import { createImmichClient } from '../src/platform/clients/immich.ts';
 import { createJellyfinClient } from '../src/platform/clients/jellyfin.ts';
 import { createOverseerrClient } from '../src/platform/clients/overseerr.ts';
@@ -334,6 +335,42 @@ describe('app clients', () => {
     });
     expect(app.requests.at(-1)?.url).toContain('for=2026-12-03');
     expect(allSent(app.requests, 'x-api-key', KEY)).toBe(true);
+  });
+
+  test('Documents: the stats, with the key as a bearer token', async () => {
+    const app = fakeApp({
+      'GET /api/stats': {
+        documents: 1284,
+        storageBytes: 4.2e9,
+        processing: 2,
+        addedLast7Days: [
+          { date: '2026-12-03', count: 0 },
+          { date: '2026-12-04', count: 3 },
+        ],
+        recent: [
+          { title: 'Electricity bill', addedAt: '2026-12-04T09:30:00Z', url: 'http://nas.local:8080/d/1' },
+        ],
+        tags: 48,
+        types: 12,
+        people: 31,
+      },
+    });
+    const docs = createDocumentsClient({ http: app.http, url: 'http://nas.local:8080', key: KEY });
+
+    expect(await docs.stats()).toEqual({
+      documents: 1284,
+      bytes: 4.2e9,
+      processing: 2,
+      week: [
+        { date: '2026-12-03', count: 0 },
+        { date: '2026-12-04', count: 3 },
+      ],
+      recent: [{ title: 'Electricity bill', addedAt: at('2026-12-04T09:30:00Z') }],
+      tags: 48,
+      types: 12,
+      people: 31,
+    });
+    expect(allSent(app.requests, 'Authorization', `Bearer ${KEY}`)).toBe(true);
   });
 });
 

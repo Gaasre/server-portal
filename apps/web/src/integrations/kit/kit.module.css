@@ -810,16 +810,18 @@
     animation: draw var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
   }
 
-  /* The chip's core pops, the memory's cells and the drive's lights blink in turn, the mercury climbs. */
+  /* The chip's core pops; the memory's cells, the drive's lights and the page's lines blink in turn; the mercury climbs. */
   [data-live]:not([data-editing], [data-state="stale"]):hover .cpu .plays {
     animation: pop var(--dur-glide) var(--ease-lift) calc(var(--n, 0) * 70ms) backwards;
   }
 
-  [data-live]:not([data-editing], [data-state="stale"]):hover :is(.memory, .disk) .plays {
+  [data-live]:not([data-editing], [data-state="stale"]):hover :is(.memory, .disk, .doc) .plays {
     animation: blink var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
   }
 
-  [data-live]:not([data-editing], [data-state="stale"]):hover :is(.memory, .disk) .plays:nth-of-type(2) {
+  [data-live]:not([data-editing], [data-state="stale"]):hover
+    :is(.memory, .disk, .doc)
+    .plays:nth-of-type(2) {
     animation-delay: calc(var(--n, 0) * 70ms + 110ms);
   }
 
@@ -844,6 +846,20 @@
 
   [data-live]:not([data-editing], [data-state="stale"]):hover .video .plays {
     animation: pop var(--dur-glide) var(--ease-lift) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  /* The tag swings on its hole, one of the kinds pops, the person looks up. */
+  [data-live]:not([data-editing], [data-state="stale"]):hover .tag .plays {
+    transform-origin: 28% 28%;
+    animation: wag var(--dur-slow) var(--ease) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .kind .plays {
+    animation: pop var(--dur-glide) var(--ease-lift) calc(var(--n, 0) * 70ms) backwards;
+  }
+
+  [data-live]:not([data-editing], [data-state="stale"]):hover .person .plays {
+    animation: rise var(--dur-glide) var(--ease) calc(var(--n, 0) * 70ms) backwards;
   }
 
   [data-live]:not([data-editing], [data-state="stale"]):hover .temp .plays {

@@ -162,7 +162,7 @@ An integration is built like a widget kind: three parts behind typed registries,
 | Server   | `apps/server/src/integrations/<app>/`         | Each view's loader built on the client, its refresh rule, its check and its actions                                              |
 | Web      | `apps/web/src/integrations/<app>/`            | Each view drawn at each size                                                                                                     |
 
-The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `immich` and `truenas`. The app widget reaches them only through the integrations registry on each side, so a missing part fails the type check. Clients know nothing of tiles, sizes or views, so every view and the `comingUp` kind reuse them.
+The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `immich`, `truenas` and `documents`. The app widget reaches them only through the integrations registry on each side, so a missing part fails the type check. Clients know nothing of tiles, sizes or views, so every view and the `comingUp` kind reuse them.
 
 ### Clients
 
@@ -181,6 +181,7 @@ The integrations are `sonarr`, `radarr`, `overseerr`, `bazarr`, `jellyfin`, `imm
 | Jellyfin                          | `Authorization: MediaBrowser Token="…"` | `System/Info`, `Sessions`, the latest `Items` and sized `Images/Primary`                                                                                  |
 | Immich                            | `x-api-key`                             | `server/about`, `server/statistics` (an admin's key), `server/storage`, `memories` for today's date and asset thumbnails, under `/api`                    |
 | TrueNAS                           | `auth.login_with_api_key` on the socket | `system.info`, `pool.query`, `alert.list`, `app.query` for updates (`chart.release.query` on 24.04) and the `reporting.realtime` event                    |
+| Documents                         | `Authorization: Bearer …`               | `stats` under `/api`, which is also the check, since it has no version to give                                                                            |
 
 ### Connecting
 
@@ -379,4 +380,4 @@ The first code pull request adds `docs/adr/` with one record for each decision b
 - Radarr: `wanted/missing` is in current Radarr; an older Radarr without it answers 404, which shows as `unexpected`.
 - Jellyfin 10.11: whether the `MediaBrowser Token` header is the only one left on by default, and that `Items` with an API key and no user lists every library.
 - That Cloudflare Tunnel passes the live stream through without buffering.
-- Idle memory with all seven apps connected and a TrueNAS socket open.
+- Idle memory with every app connected and a TrueNAS socket open.
