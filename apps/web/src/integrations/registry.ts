@@ -2,6 +2,7 @@ import type { Connection, IntegrationId } from '@server-portal/contract';
 import type { Component } from 'solid-js';
 import { radarr, sonarr } from './arr/index.tsx';
 import { bazarr } from './bazarr/index.tsx';
+import { documents } from './documents/index.tsx';
 import { immich } from './immich/index.tsx';
 import { jellyfin } from './jellyfin/index.tsx';
 import type { BadgeKind } from './kit/kit.tsx';
@@ -59,6 +60,7 @@ export const integrationParts: Partial<Record<IntegrationId, IntegrationWebPart>
   jellyfin,
   immich,
   truenas,
+  documents,
 };
 
 /** The app a tile most likely is, from its name, for the settings form to preselect. */

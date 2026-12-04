@@ -1,5 +1,6 @@
 import type { IntegrationId } from '@server-portal/contract';
 import { bazarr } from './bazarr/index.ts';
+import { documents } from './documents/index.ts';
 import { immich } from './immich/index.ts';
 import { jellyfin } from './jellyfin/index.ts';
 import { overseerr } from './overseerr/index.ts';
@@ -17,4 +18,5 @@ export const integrationParts: { [I in IntegrationId]: IntegrationServerPart } =
   jellyfin,
   immich,
   truenas,
+  documents,
 };

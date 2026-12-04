@@ -1,0 +1,101 @@
+/* The last seven days as a strip: a bar a day for what was added, today last on a soft fill. */
+.week {
+  list-style: none;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0 -4px 10px;
+  padding: 0;
+  animation: follow var(--dur-base) var(--ease) backwards;
+}
+
+.week li {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 7px 0 4px;
+  border-radius: var(--radius-control);
+}
+
+.week li[data-today] {
+  background: var(--sunken);
+}
+
+.day {
+  font-size: var(--text-label);
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+[data-today] .day {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+/* A bar grows from its foot and glides to a new height. A day with none keeps a faint dot. */
+.bar {
+  display: flex;
+  align-items: flex-end;
+  width: 7px;
+  height: 30px;
+}
+
+.bar i {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--mark);
+  transform-origin: 50% 100%;
+  transform: scaleY(max(var(--p), 0.24));
+  transition: transform var(--dur-slow) var(--ease);
+  animation: grow var(--dur-glide) var(--ease) backwards;
+}
+
+.bar[data-none] i {
+  width: 5px;
+  height: 5px;
+  margin-inline: auto;
+  border-radius: 50%;
+  transform: none;
+  background: color-mix(in oklab, var(--mark) 30%, transparent);
+}
+
+/* Tall: single letters. */
+.week[data-size="tall"] .day span {
+  display: none;
+}
+
+/* Large: tags, types and people under the three stats, then a wider strip. */
+.more {
+  margin-top: 12px;
+}
+
+.week[data-size="large"] {
+  margin: 12px -4px;
+}
+
+.week[data-size="large"] .bar {
+  width: 9px;
+}
+
+[data-state="stale"] .bar {
+  opacity: 0.45;
+}
+
+[data-state="stale"] .week li[data-today] {
+  background: none;
+}
+
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}

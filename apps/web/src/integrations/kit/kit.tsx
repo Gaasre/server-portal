@@ -269,7 +269,11 @@ export type StatGlyph =
   | 'temp'
   | 'disk'
   | 'photo'
-  | 'video';
+  | 'video'
+  | 'doc'
+  | 'tag'
+  | 'kind'
+  | 'person';
 
 /**
  * Stat glyphs on the 24 grid with the house's stroke. The part marked `loops` turns while
@@ -339,6 +343,34 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
       <path class={styles.plays} d="M10.3 9.3v5.4l4.5-2.7z" />
     </>
   ),
+  doc: () => (
+    <>
+      <path d="M13.8 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.2z" />
+      <path d="M13.5 3.7v3.5a1.3 1.3 0 0 0 1.3 1.3h3.5" />
+      <path class={styles.plays} d="M9 12.6h6" />
+      <path class={styles.plays} d="M9 16.1h3.6" />
+    </>
+  ),
+  tag: () => (
+    <g class={styles.plays}>
+      <path d="M3.8 12.4V5.8a2 2 0 0 1 2-2h6.6a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.8l-6.6 6.6a2 2 0 0 1-2.8 0l-6.4-6.4a2 2 0 0 1-.6-1.4z" />
+      <circle cx="8.6" cy="8.6" r="1.4" />
+    </g>
+  ),
+  kind: () => (
+    <>
+      <rect x="4" y="4" width="6.8" height="6.8" rx="1.8" />
+      <rect class={styles.plays} x="13.2" y="4" width="6.8" height="6.8" rx="3.4" />
+      <rect x="4" y="13.2" width="6.8" height="6.8" rx="3.4" />
+      <rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.8" />
+    </>
+  ),
+  person: () => (
+    <>
+      <circle class={styles.plays} cx="12" cy="8.4" r="3.6" />
+      <path d="M5 19.5c.9-3.4 3.7-5.3 7-5.3s6.1 1.9 7 5.3" />
+    </>
+  ),
   disk: () => (
     <>
       <path d="M3.5 13h17" />
@@ -353,8 +385,10 @@ const STAT_GLYPHS: Record<StatGlyph, () => JSX.Element> = {
  * Stats side by side, as a Wide tile shows them; one to a line, tighter, as a Tall tile does; or
  * one to a line with larger numerals, beside a gauge on a Large tile.
  */
-export const Stats = (props: { children: JSX.Element; stack?: boolean; big?: boolean }) => (
-  <ul class={[styles.stats, { [styles.stack]: props.stack, [styles.big]: props.big }]}>{props.children}</ul>
+export const Stats = (props: { children: JSX.Element; stack?: boolean; big?: boolean; class?: string }) => (
+  <ul class={[styles.stats, { [styles.stack]: props.stack, [styles.big]: props.big }, props.class]}>
+    {props.children}
+  </ul>
 );
 
 /** A share drawn as a ring that fills clockwise from the top, and glides when it changes. */

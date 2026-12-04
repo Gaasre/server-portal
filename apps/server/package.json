@@ -2,7 +2,7 @@
   "name": "@server-portal/server",
   "private": true,
   "type": "module",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "scripts": {
     "dev": "DATA_DIR=../../.data bun --watch src/main.ts",
     "build": "bun build src/main.ts src/healthcheck.ts --target=bun --outdir=dist --minify",
