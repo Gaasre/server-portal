@@ -18,8 +18,8 @@
     "e2e": "playwright test -c e2e"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.63.0",
-    "typescript": "7.0.2"
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "typescript": "7.1.2"
   }
 }
